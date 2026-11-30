@@ -993,7 +993,6 @@ static func on_raid_started(settlement: Settlement, raiders: Array) -> void:
 		var leader := raiders[0] as Raider if not raiders.is_empty() else null
 		if leader != null:
 			leader.set_meta("story_drop", "orders")
-			leader.display_name = "Raid Leader"
 			_armband(leader)
 		return
 

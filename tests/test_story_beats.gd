@@ -138,7 +138,7 @@ func test_raids_carry_the_orders() -> void:
 	zone.add_child(raider)
 	await wait_physics(2)
 	StoryProgress.on_raid_started(farm, [raider])
-	check(raider.get_meta("story_drop", "") == "orders" and raider.display_name == "Raid Leader", "Ash Creek's raid has a leader carrying them")
+	check(raider.get_meta("story_drop", "") == "orders" and raider.find_child("Armband", true, false) != null, "Ash Creek's raid has a leader carrying them, in a white armband")
 	# The leader got away: the guards found them
 	p.story.raid_over(&"ash_creek", {"killed": 2, "wounded": [], "stolen": {}})
 	check(p.story.has_entry(&"orders") and said.any(func(t: String) -> bool: return t.contains("written orders")), "the guards bring them in")
@@ -183,6 +183,7 @@ func test_in_the_zone() -> void:
 			tomas = n
 		if (n as Settler).settler_name == "Maya":
 			maya = n
+	check(tomas.sex == 0 and maya.sex == 1, "Tomas is a man, Maya a woman (their bodies follow)")
 	await _put_down()
 	p.talk_to(tomas)
 	check(p.story.has_entry(&"tomas") and p.story.has_entry(&"day215"), "Tomas says what he knows, and hands over Day 215")

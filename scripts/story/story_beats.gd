@@ -69,7 +69,7 @@ const LINES := {"Tomas": &"tomas", "Maya": &"maya", "Old Jeb": &"jeb"}
 ## Pages left on desks: [the place, where in it (on the furniture's top),
 ## turn in degrees]. Laid there when a zone loads (no scene is changed).
 const ON_DESKS := {
-	&"day1": ["Outpost17", Vector3(-15.15, 0.785, -18.3), 8.0],
+	&"day1": ["Outpost17", Vector3(-16.0, 0.785, -18.2), 8.0],
 	&"day40": ["Outpost17", Vector3(-12.55, 0.785, -18.7), -12.0],
 	&"day230": ["NorthwatchOutpost", Vector3(8.45, 0.855, -10.95), 15.0],
 }

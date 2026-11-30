@@ -118,8 +118,15 @@ static func all() -> Array:
 	return FEMALE + MALE + EITHER
 
 
+## The story's own people (35): Maya and Ada Vance are women, Tomas and Old
+## Jeb men.
+const STORY_PEOPLE := {"Maya": 1, "Ada Vance": 1, "Tomas": 0, "Old Jeb": 0}
+
+
 ## 1 if `name` is a woman's, 0 a man's, -1 either (or not on the lists).
 static func sex_of(name: String) -> int:
+	if STORY_PEOPLE.has(name):
+		return STORY_PEOPLE[name]
 	if FEMALE.has(name):
 		return 1
 	if MALE.has(name):
