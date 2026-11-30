@@ -112,6 +112,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event.is_action_pressed("pause"):
 		return
+	# Esc puts a page of the story down first (35)
+	if not visible and StoryReader.any_open(get_tree()):
+		return
 	if visible:
 		close()
 		get_viewport().set_input_as_handled()

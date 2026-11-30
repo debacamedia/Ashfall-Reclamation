@@ -1264,6 +1264,9 @@ func _apply_look() -> void:
 	body.trousers = TROUSERS[rng.randi() % TROUSERS.size()]
 	body.boots = BOOTS[rng.randi() % BOOTS.size()]
 	body.long_sleeves = rng.randf() < 0.55
+	# The story's people look like who they are (35: Tomas is a man)
+	if sex < 0:
+		sex = SettlerNames.sex_of(settler_name)
 	body.pick_looks(seed_value, sex)
 	body.rebuild()
 	_parts.clear()
