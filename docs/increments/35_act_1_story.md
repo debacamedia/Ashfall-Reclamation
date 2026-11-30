@@ -1,6 +1,6 @@
 # Increment 35: Act 1's story along the way
 
-**Status:** in testing, 29 Nov 2026. Built from the approved proofs for Increment 35 (notes and the Journal, the script, survivors, chapter cards, the radio, games already under way).
+**Status:** done, 30 Nov 2026. 620 tests: 616 passed in the full run, and the other four pass alone. Two needed fixes: Vance's pages are now laid beside the places rather than inside them (a test counts what's in each place), and older tests let the survivors tell their piece first. The other two were a tower-guards timing test and a story test that the run had loaded half-updated. Built from the approved proofs for Increment 35 (notes and the Journal, the script, survivors, chapter cards, the radio, games already under way).
 
 Increment 34 gave The Last Order its orders. This adds the story that goes with them: thirteen pieces across Act 1, kept in a new **Journal** in the Field Manual. Sgt. Vance's trail runs from Outpost 17 north to Northwatch, then east to Scorch.
 
@@ -108,7 +108,7 @@ In a real window, a new Story game:
 - **The pieces:** `scripts/story/story_beats.gd` (`StoryBeats`) holds the thirteen pieces as data:
   - their text;
   - who says them (`LINES`);
-  - the pages on desks (`ON_DESKS`, laid when the zone loads; no scene changed);
+  - the pages on desks (`ON_DESKS`, laid beside each place when the zone loads; no scene changed);
   - the containers that hold one (`IN_CONTAINERS`).
 - **Pages and pickups:** `scripts/story/story_note.gd` (`StoryNote`) is an `Interactable` page, or a pickup a raider dropped.
 - **`StoryProgress`:**
@@ -143,7 +143,9 @@ In a real window, a new Story game:
   - the Journal page;
   - saving and loading;
   - games from before catching up.
-- **Changed:** `test_orders.gd`'s radio test listens to the radio's new screen.
+- **Changed:**
+  - `test_orders.gd`'s radio test listens to the radio's new screen.
+  - `test_settlement.gd`, `test_repairs_and_water.gd` and `test_black_ridge.gd` let Tomas, Maya and Old Jeb tell their piece before they're asked to come.
 
 ## Next
 
