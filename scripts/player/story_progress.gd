@@ -936,14 +936,14 @@ func _place_desk_notes() -> void:
 	for id: StringName in StoryBeats.ON_DESKS:
 		var at: Array = StoryBeats.ON_DESKS[id]
 		var place := zone.get_node_or_null(String(at[0])) as Node3D
-		if place == null or place.get_node_or_null("StoryNote_%s" % id) != null:
+		if place == null or zone.get_node_or_null("StoryNote_%s" % id) != null:
 			continue
+		# (in the zone, not the place: the place's own things stay as built)
 		var note := StoryNote.new()
 		note.name = "StoryNote_%s" % id
 		note.entry_id = id
-		note.position = at[1]
-		note.rotation.y = deg_to_rad(float(at[2]))
-		place.add_child(note)
+		zone.add_child(note)
+		note.global_transform = place.global_transform * Transform3D(Basis(Vector3.UP, deg_to_rad(float(at[2]))), at[1])
 
 
 func _dropped_save() -> Dictionary:

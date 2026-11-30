@@ -159,9 +159,9 @@ func test_in_the_zone() -> void:
 	p.story.begin(StoryProgress.Mode.STORY)
 	await _tick()
 	# Pages on desks
-	var day1 := zone.get_node_or_null("Outpost17/StoryNote_day1") as StoryNote
-	var day40 := zone.get_node_or_null("Outpost17/StoryNote_day40") as StoryNote
-	var day230 := zone.get_node_or_null("NorthwatchOutpost/StoryNote_day230") as StoryNote
+	var day1 := zone.get_node_or_null("StoryNote_day1") as StoryNote
+	var day40 := zone.get_node_or_null("StoryNote_day40") as StoryNote
+	var day230 := zone.get_node_or_null("StoryNote_day230") as StoryNote
 	check(day1 != null and day40 != null and day230 != null, "Vance's pages on their desks")
 	if day1 != null:
 		# (the desk's own mesh is merged into the post's at load)
