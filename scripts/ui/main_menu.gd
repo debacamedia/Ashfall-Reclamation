@@ -16,7 +16,7 @@ const DIM := Color(0.6, 0.58, 0.53)
 const RED := Color(0.9, 0.42, 0.33)
 const PANEL := Color(0.07, 0.068, 0.06, 0.93)
 ## Shown at the bottom left.
-const VERSION := "Increment 34"
+const VERSION := "Increment 35"
 
 var saves: Node
 var buttons := {}
