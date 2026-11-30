@@ -131,6 +131,9 @@ func test_recruited_survivors_walk_out_of_where_they_were_found() -> void:
 		var start := s.global_position
 		p.global_position = s.global_position + Vector3(1.5, 0.05, 0)
 		await wait_physics(5)
+		# (each has told you what they know of Sgt. Vance already, 35)
+		for line in StoryBeats.LINES.values():
+			p.story.find(line, false)
 		p.talk_to(s)
 		check(s.settlement == st, "%s comes" % who)
 		# You follow a few metres behind them, for 30 s

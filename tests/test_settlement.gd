@@ -256,6 +256,8 @@ func test_survivors_come_when_asked() -> void:
 	for i in st.free_beds():
 		st.spawn_newcomer()
 	var jeb := zone.get_node("Survivors/Jeb") as Settler
+	# (he's already told you what he knows of Sgt. Vance: the first talk is that, 35)
+	p.story.find(&"jeb", false)
 	p.talk_to(jeb)
 	check(jeb.settlement == null and refused.back().contains("no bed"), "with every bed taken, Old Jeb waits: %s" % refused.back())
 

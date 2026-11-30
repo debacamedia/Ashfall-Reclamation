@@ -194,6 +194,7 @@ func test_old_jeb_stays_at_the_mine() -> void:
 	check(p.best_settlement_for_recruit(jeb.global_position) == _mine(zone), "the nearest place of yours with a bed: the mine")
 	p.global_position = jeb.global_position + Vector3(0, 0, 1.5)
 	await wait_physics(3)
+	p.story.find(&"jeb", false)  # (his piece about Sgt. Vance already told, 35)
 	p.talk_to(jeb)
 	check(jeb.settlement == _mine(zone), "asked, he stays at Black Ridge")
 	var maya: Settler = null
