@@ -17,8 +17,13 @@ signal chapter_done(id: StringName)
 signal act_done
 signal achievement_earned(id: StringName)
 signal tracked_changed
-## Something the story says to you (the radio at Northwatch)
+## Something the story says to you (a notice)
 signal message(text: String)
+## Increment 35: a piece of the story went into the Journal, one to show
+## now (a page, a line), and Command on the radio
+signal journal_added(id: StringName)
+signal show_entry(id: StringName)
+signal radio_answered(text: String)
 
 enum Mode { STORY, FREE_PLAY }
 
@@ -64,6 +69,17 @@ var _catch_up := false
 var _marker: Landmark
 ## Settlements whose raids we hear about
 var _heard := {}
+## The story's pieces you've found, in the order you found them (35)
+var journal: Array[StringName] = []
+## Things raiders dropped that you haven't picked up: id -> where
+var dropped := {}
+## A game saved before the Journal: what it's already done goes in quietly
+var _journal_catch_up := false
+var _drops_placed := false
+## Catching up: nothing to announce piece by piece
+var _quiet := false
+## A raid on Ash Creek is carrying the written orders
+var _orders_raid := false
 
 
 func _ready() -> void:
@@ -85,6 +101,12 @@ func _ready() -> void:
 ## A raider died: credit the player who killed it (the shooter, or the
 ## truck's driver).
 static func on_raider_killed(raider: Node3D, info: DamageInfo) -> void:
+	# Something the story put on this raider (35: the raid's written orders)
+	if raider != null and raider.has_meta("story_drop") and raider.is_inside_tree():
+		for n in raider.get_tree().get_nodes_in_group("players"):
+			var pc := n as PlayerController
+			if pc != null and pc.story != null:
+				pc.story.drop(StringName(str(raider.get_meta("story_drop"))), raider.global_position)
 	if info == null or not (info.source is PlayerController):
 		return
 	var p := info.source as PlayerController
@@ -94,6 +116,9 @@ static func on_raider_killed(raider: Node3D, info: DamageInfo) -> void:
 
 func _killed(raider: Node3D, info: DamageInfo) -> void:
 	_add(&"kills")
+	# The first raider you kill wears Okafor's dog tag (35)
+	if not has_entry(&"dog_tag") and not dropped.has(&"dog_tag"):
+		drop(&"dog_tag", raider.global_position)
 	var kind := str(raider.get("display_name"))
 	if kind.contains("Veteran"):
 		_add(&"veterans")
@@ -153,6 +178,12 @@ func _on_container(container: SalvageContainer) -> void:
 	var seen: Dictionary = stats.get("searched", {})
 	seen[str(container.get_path())] = true
 	stats["searched"] = seen
+	# Vance's footlocker, the mine's safe (35)
+	var zone := _zone()
+	if zone != null and zone.is_ancestor_of(container):
+		var piece: Variant = StoryBeats.IN_CONTAINERS.get(str(zone.get_path_to(container)))
+		if piece != null:
+			find(piece, true)
 
 
 func _on_item_used(item: ItemDefinition) -> void:
@@ -190,11 +221,12 @@ func got_gear_back() -> void:
 	earn(&"back_for_it")
 
 
-## The radio at Northwatch answered (the order, and what it says).
-func answered_radio(line := "") -> void:
+## The radio at Northwatch answered (the order, and what it says: 35 puts
+## it on its own screen, line by line).
+func answered_radio(_line := "") -> void:
 	_flag(&"answered_radio")
-	if line != "":
-		message.emit(line)
+	find(&"radio", false)
+	radio_answered.emit(StoryBeats.text_for(StoryBeats.entry(&"radio"), player.call_name()))
 
 
 ## In a fight: hurt lately, or a raider after you nearby.
@@ -550,6 +582,14 @@ func _process(delta: float) -> void:
 		# The world's loaded by now: see how far the old game got
 		_catch_up_orders()
 	_update_orders()
+	if _journal_catch_up:
+		_catch_up_journal()
+		_journal_catch_up = false
+	if not _drops_placed:
+		_drops_placed = true
+		_place_desk_notes()
+		for id: StringName in dropped:
+			_place_drop(id, dropped[id])
 	_update_achievements()
 	_update_marker()
 	if _catch_up:
@@ -572,6 +612,8 @@ func _look_around() -> void:
 		var local := tower.to_local(p)
 		if Vector2(local.x, local.z).length() < 3.5 and local.y > TOWER_DECK:
 			_flag(&"climbed_tower")
+			if not has_entry(&"tower"):
+				find(&"tower", true)
 	for n in get_tree().get_nodes_in_group("settlers"):
 		var s := n as Settler
 		if s != null and (s.settler_name == "Tomas" or s.settler_name == "Old Jeb") and s.global_position.distance_to(p) < 3.0:
@@ -683,6 +725,12 @@ func _carries_weapon() -> bool:
 ## A raid at `settlement_id` is over (for "See the farm through its first
 ## raid" and "Held the Line").
 func raid_over(settlement_id: StringName, report: Dictionary) -> void:
+	# Ash Creek's raid leader's orders: if nobody brought them back (the raid
+	# settled while you were away, or the leader got away), your guards did
+	if settlement_id == &"ash_creek" and not has_entry(&"orders") and not dropped.has(&"orders") and _orders_raid:
+		find(&"orders", false)
+		message.emit("Your guards found written orders on one of Ash Creek's raiders: they're in your Journal (N)")
+	_orders_raid = false
 	var raids: Dictionary = stats.get("raids_over", {})
 	raids[String(settlement_id)] = int(raids.get(String(settlement_id), 0)) + 1
 	stats["raids_over"] = raids
@@ -719,6 +767,8 @@ func begin(new_mode: Mode) -> void:
 	earned.clear()
 	stats.clear()
 	tracked = &""
+	journal.clear()
+	dropped.clear()
 	var zone := _zone()
 	if mode == Mode.FREE_PLAY:
 		if player.field_manual != null:
@@ -752,7 +802,8 @@ func save_state() -> Dictionary:
 	for k: StringName in earned:
 		e[String(k)] = earned[k]
 	return {"mode": "free_play" if mode == Mode.FREE_PLAY else "story", "done": done.keys().map(func(k: StringName) -> String: return String(k)),
-		"tracked": String(tracked), "earned": e, "stats": stats.duplicate(true)}
+		"tracked": String(tracked), "earned": e, "stats": stats.duplicate(true),
+		"journal": journal.map(func(k: StringName) -> String: return String(k)), "dropped": _dropped_save()}
 
 
 func load_state(data: Variant) -> void:
@@ -760,6 +811,11 @@ func load_state(data: Variant) -> void:
 	earned.clear()
 	stats.clear()
 	tracked = &""
+	journal.clear()
+	dropped.clear()
+	if not (data is Dictionary and (data as Dictionary).has("journal")):
+		# A game from before the Journal (35)
+		_journal_catch_up = true
 	if not data is Dictionary:
 		# A game from before orders: it carries on in Story, with Act 1 done
 		# as far as it's got (the chapters before the furthest it shows any
@@ -780,6 +836,15 @@ func load_state(data: Variant) -> void:
 				earned[StringName(str(k))] = int(d["earned"][k])
 	if d.get("stats") is Dictionary:
 		stats = (d["stats"] as Dictionary).duplicate(true)
+	for k in (d.get("journal", []) as Array if d.get("journal") is Array else []):
+		var id := StringName(str(k))
+		if not StoryBeats.entry(id).is_empty() and not journal.has(id):
+			journal.append(id)
+	if d.get("dropped") is Dictionary:
+		for k in d["dropped"]:
+			var v: Variant = d["dropped"][k]
+			if v is Array and (v as Array).size() == 3 and not StoryBeats.entry(StringName(str(k))).is_empty():
+				dropped[StringName(str(k))] = Vector3(float(v[0]), float(v[1]), float(v[2]))
 
 
 func _catch_up_orders() -> void:
@@ -804,3 +869,175 @@ func _shows(o: Dictionary) -> bool:
 				&"mine_palisade", &"claimed_northwatch", &"cleared_northwatch", &"has_armorer", &"held_three":
 			return check(o)
 	return false
+
+
+# ---------------------------------------------------------------- the Journal (35)
+
+func has_entry(id: StringName) -> bool:
+	return journal.has(id)
+
+
+## Found a piece of the story: into the Journal (once), and shown now if
+## `show` (a page to read, a line said to you).
+func find(id: StringName, show := true) -> void:
+	var e := StoryBeats.entry(id)
+	if e.is_empty():
+		return
+	if not journal.has(id):
+		journal.append(id)
+		if not _quiet:
+			journal_added.emit(id)
+	if show:
+		show_entry.emit(id)
+
+
+## Picked up something a raider dropped.
+func picked_up(id: StringName) -> void:
+	dropped.erase(id)
+
+
+## Something a raider carried falls where they did (the dog tag, the
+## written orders), to be picked up.
+func drop(id: StringName, at: Vector3) -> void:
+	if has_entry(id) or dropped.has(id):
+		return
+	dropped[id] = at
+	_place_drop(id, at)
+
+
+func _place_drop(id: StringName, at: Vector3) -> void:
+	var zone := _zone()
+	if zone == null or not zone.is_inside_tree():
+		return
+	for n in zone.find_children("Dropped_*", "StoryNote", false, false):
+		if (n as StoryNote).entry_id == id:
+			return
+	var note := StoryNote.new()
+	note.name = "Dropped_%s" % id
+	note.entry_id = id
+	note.taken = true
+	zone.add_child(note)
+	# On the ground under where they fell
+	var space: PhysicsDirectSpaceState3D = (zone as Node3D).get_world_3d().direct_space_state if zone is Node3D else null
+	var ground := at
+	if space != null:
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, at + Vector3.DOWN * 4.0, PhysicsLayers.WORLD_SOLID)
+		var hit: Dictionary = space.intersect_ray(q)
+		if not hit.is_empty():
+			ground = hit["position"]
+	note.global_position = ground + Vector3.UP * 0.01
+
+
+## Sgt. Vance's pages on their desks (35).
+func _place_desk_notes() -> void:
+	var zone := _zone()
+	if zone == null:
+		return
+	for id: StringName in StoryBeats.ON_DESKS:
+		var at: Array = StoryBeats.ON_DESKS[id]
+		var place := zone.get_node_or_null(String(at[0])) as Node3D
+		if place == null or place.get_node_or_null("StoryNote_%s" % id) != null:
+			continue
+		var note := StoryNote.new()
+		note.name = "StoryNote_%s" % id
+		note.entry_id = id
+		note.position = at[1]
+		note.rotation.y = deg_to_rad(float(at[2]))
+		place.add_child(note)
+
+
+func _dropped_save() -> Dictionary:
+	var out := {}
+	for id: StringName in dropped:
+		var v: Vector3 = dropped[id]
+		out[String(id)] = [v.x, v.y, v.z]
+	return out
+
+
+## Talking to a survivor who knew Sgt. Vance: the first time, they say what
+## they know (Maya only once the story's past Halden's). Returns true if
+## they did, so the talk does nothing else this time.
+func speak_to(settler: Settler) -> bool:
+	if settler == null:
+		return false
+	var id: Variant = StoryBeats.LINES.get(settler.settler_name)
+	if id == null or has_entry(id):
+		return false
+	if id == &"maya" and is_story() and not _chapter_reached(&"roots"):
+		return false
+	find(id, true)
+	if id == &"tomas":
+		find(&"day215", false)
+	_met(settler.settler_name)
+	return true
+
+
+## Has the story got as far as `chapter_id` (or past it)?
+func _chapter_reached(chapter_id: StringName) -> bool:
+	var c := current_chapter()
+	if c.is_empty():
+		return true
+	return StoryBeats.chapter_index(c["id"]) >= StoryBeats.chapter_index(chapter_id)
+
+
+## A raid is setting out for `settlement`: the first on Ash Creek whose
+## orders you haven't found carries them, on its leader (white armband).
+static func on_raid_started(settlement: Settlement, raiders: Array) -> void:
+	if settlement == null or settlement.settlement_id != &"ash_creek" or not settlement.is_inside_tree():
+		return
+	for n in settlement.get_tree().get_nodes_in_group("players"):
+		var pc := n as PlayerController
+		if pc == null or pc.story == null or pc.story.has_entry(&"orders") or pc.story.dropped.has(&"orders"):
+			continue
+		pc.story._orders_raid = true
+		var leader := raiders[0] as Raider if not raiders.is_empty() else null
+		if leader != null:
+			leader.set_meta("story_drop", "orders")
+			leader.display_name = "Raid Leader"
+			_armband(leader)
+		return
+
+
+## A white band round the raid leader's left arm.
+static func _armband(r: Raider) -> void:
+	if r.body == null:
+		return
+	var at := r.body.slot("LeftUpperArm")
+	var band := MeshInstance3D.new()
+	band.name = "Armband"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.062
+	cyl.bottom_radius = 0.062
+	cyl.height = 0.09
+	band.mesh = cyl
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.93, 0.92, 0.88)
+	band.material_override = m
+	band.position = Vector3(0, 0.12, 0)
+	at.add_child(band)
+
+
+## A game saved before the Journal: the pieces of chapters it's already
+## past go in quietly, and anyone already brought home has said their piece.
+func _catch_up_journal() -> void:
+	var before := journal.size()
+	_quiet = true
+	var reached := Orders.CHAPTERS.size() if act_finished() else StoryBeats.chapter_index(current_chapter().get("id", &""))
+	if is_story():
+		for e: Dictionary in StoryBeats.ENTRIES:
+			var i := StoryBeats.chapter_index(e["chapter"])
+			if i < reached and (e["id"] != &"radio" or is_done(&"radio")):
+				find(e["id"], false)
+	for who: String in StoryBeats.LINES:
+		if _recruited(who):
+			find(StoryBeats.LINES[who], false)
+			if who == "Tomas":
+				find(&"day215", false)
+	if bool(stats.get("climbed_tower", false)):
+		find(&"tower", false)
+	if int(stats.get("kills", 0)) > 0:
+		find(&"dog_tag", false)
+	_quiet = false
+	var n := journal.size() - before
+	if n > 0:
+		message.emit("Your Journal: %d %s from what you've already done (N)" % [n, "entry" if n == 1 else "entries"])

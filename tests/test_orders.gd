@@ -264,12 +264,12 @@ func test_the_radio() -> void:
 			p.story.done[id] = true
 	check(radio.can_interact(p) and radio.get_prompt(p) == "Answer the radio", "then: Answer the radio")
 	var heard := []
-	p.story.message.connect(func(t: String) -> void: heard.append(t))
+	p.story.radio_answered.connect(func(t: String) -> void: heard.append(t))
 	var finished := [false]
 	p.story.act_done.connect(func() -> void: finished[0] = true)
 	p.set_player_name("Gabe")
 	radio._perform(p)
-	check(heard.size() == 1 and heard[0].contains("Gabe, is that you?") and heard[0].contains("Report to Scorch"), "Command answers: %s" % [heard])
+	check(heard.size() == 1 and heard[0].contains("Gabe, is that you?") and heard[0].contains("Report to Scorch"), "Command answers (on the radio's screen since 35): %s" % [heard])
 	await _tick()
 	check(p.story.is_done(&"radio") and finished[0] and p.story.act_finished(), "Act 1 done")
 	check(p.story.has_earned(&"northwatch_stands"), "Northwatch Stands")

@@ -20,10 +20,15 @@ const PAGE_SIZE := Vector2(530, 640)
 ## The two pages that aren't chapters (34)
 const ORDERS := &"orders"
 const ACHIEVEMENTS := &"achievements"
+## And the Journal (35): the story's pieces as you find them
+const JOURNAL := &"journal"
+const EXTRAS := [&"orders", &"achievements", &"journal"]
 
 var player: PlayerController
 ## The chapter on the right-hand page.
 var chapter_id: StringName = &"staying_alive"
+## The Journal entry open on its page (&"" = the list)
+var journal_entry: StringName = &""
 
 var _contents: VBoxContainer
 var _chapter_buttons := {}
@@ -185,11 +190,13 @@ func _left_page() -> Control:
 	rule2.color = FADED
 	rule2.custom_minimum_size = Vector2(0, 1)
 	_contents.add_child(rule2)
-	for extra: Array in [[ORDERS, "Orders"], [ACHIEVEMENTS, "Achievements"]]:
+	for extra: Array in [[ORDERS, "Orders"], [ACHIEVEMENTS, "Achievements"], [JOURNAL, "Journal"]]:
 		var b := _contents_button(String(extra[0]).capitalize().replace(" ", ""))
 		b.name = String(extra[1])
 		var page_id: StringName = extra[0]
-		b.pressed.connect(func() -> void: show_chapter(page_id))
+		b.pressed.connect(func() -> void:
+			journal_entry = &""
+			show_chapter(page_id))
 		_contents.add_child(b)
 		_chapter_buttons[page_id] = b
 	var fill := Control.new()
@@ -211,7 +218,7 @@ func _contents_button(node_name: String) -> Button:
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = 34
+	b.custom_minimum_size.y = 32
 	b.add_theme_font_override("font", _type_font)
 	b.add_theme_font_size_override("font_size", 19)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
@@ -318,10 +325,10 @@ func open(at: StringName = &"") -> void:
 	visible = true
 	player.player_input.set_ui_open(true)
 	_refresh_contents()
-	if at == ORDERS or at == ACHIEVEMENTS:
+	if at in EXTRAS:
 		show_chapter(at)
 	else:
-		show_chapter(at if m.is_open(at) else (m.page if m.is_open(m.page) or m.page in [ORDERS, ACHIEVEMENTS] else &"staying_alive"))
+		show_chapter(at if m.is_open(at) else (m.page if m.is_open(m.page) or m.page in EXTRAS else &"staying_alive"))
 
 
 func close() -> void:
@@ -351,7 +358,7 @@ func readable() -> Array[StringName]:
 
 
 func show_chapter(id: StringName) -> void:
-	if id == ORDERS or id == ACHIEVEMENTS:
+	if id in EXTRAS:
 		_show_extra(id)
 		return
 	var c := FieldManualText.chapter(id)
@@ -379,7 +386,12 @@ func _show_extra(id: StringName) -> void:
 	_progress().page = id
 	_prev.disabled = true
 	_next.disabled = true
-	if id == ORDERS:
+	if id == JOURNAL:
+		var e := StoryBeats.entry(journal_entry)
+		_sub.text = "Journal  ·  %d of %d found" % [st.journal.size(), StoryBeats.count()]
+		_title.text = String(e["title"]) if not e.is_empty() and st.has_entry(journal_entry) else "Journal"
+		_body.text = journal_text(st, journal_entry, player.call_name())
+	elif id == ORDERS:
 		_sub.text = "Orders  ·  %s" % Orders.ACT_TITLE
 		_body.text = orders_text(st)
 		var c := st.current_chapter()
@@ -453,8 +465,46 @@ static func achievements_text(st: StoryProgress) -> String:
 	return "\n".join(out)
 
 
+## The Journal page (35): what you've found, by chapter (click one to read
+## it again), with "? ? ?" for the rest; or one entry.
+static func journal_text(st: StoryProgress, entry_id: StringName, your_name: String) -> String:
+	var out := []
+	var e := StoryBeats.entry(entry_id)
+	if not e.is_empty() and st.has_entry(entry_id):
+		out.append("[color=#6a6150]%s[/color]" % String(e.get("found", "")))
+		if e.has("who"):
+			out.append("[b]%s[/b]" % e["who"])
+		out.append("[font=%s]%s[/font]" % [FieldManualText.TYPE_FONT, StoryBeats.text_for(e, your_name).replace("[", "[lb]")])
+		if e.has("more"):
+			out.append("[i]%s[/i]" % String(e["more"]).replace("[", "[lb]"))
+		var pen := String(e.get("sign", e.get("after", "")))
+		if pen != "":
+			out.append("[font=%s][font_size=24][color=#a3261c]%s[/color][/font_size][/font]" % [FieldManualText.HAND_FONT, pen])
+		out.append("")
+		out.append("[url=journal:]‹  All entries[/url]")
+		return "\n".join(out)
+	if st.journal.is_empty():
+		out.append("[color=#6a6150]Nothing yet. Sgt. Vance left more than a manual: look around.[/color]")
+		out.append("")
+	var last := &""
+	for x: Dictionary in StoryBeats.ENTRIES:
+		if x["chapter"] != last:
+			last = x["chapter"]
+			var c := Orders.chapter(last)
+			out.append("[color=#8a7a5a][font_size=14]%s · %s[/font_size][/color]" % [String(c["label"]).to_upper(), String(c["title"]).to_upper()])
+		if st.has_entry(x["id"]):
+			out.append("     [url=journal:%s]%s[/url]" % [x["id"], x["title"]])
+		else:
+			out.append("     [color=#a59a83]? ? ?[/color]")
+	return "\n".join(out)
+
+
 func _on_link(meta: Variant) -> void:
 	var m := str(meta)
+	if m.begins_with("journal:"):
+		journal_entry = StringName(m.trim_prefix("journal:"))
+		_show_extra(JOURNAL)
+		return
 	if m.begins_with("track:") and player != null and player.story != null:
 		player.story.track(StringName(m.trim_prefix("track:")))
 		_show_extra(ORDERS)
@@ -470,7 +520,7 @@ func turn(step: int) -> void:
 
 func _refresh_contents() -> void:
 	var st := player.story if player != null else null
-	for extra: Array in [[ORDERS, "Orders"], [ACHIEVEMENTS, "Achievements"]]:
+	for extra: Array in [[ORDERS, "Orders"], [ACHIEVEMENTS, "Achievements"], [JOURNAL, "Journal"]]:
 		var b := _chapter_buttons.get(extra[0]) as Button
 		if b == null:
 			continue
@@ -485,6 +535,8 @@ func _refresh_contents() -> void:
 			num.text = "%d / %d" % [done, Orders.count()]
 		elif st != null and extra[0] == ACHIEVEMENTS:
 			num.text = "%d / %d" % [st.earned.size(), Achievements.count()]
+		elif st != null and extra[0] == JOURNAL:
+			num.text = "%d / %d" % [st.journal.size(), StoryBeats.count()]
 	for c: Dictionary in FieldManualText.CHAPTERS:
 		var b := _chapter_buttons[c["id"]] as Button
 		var ok := _progress() != null and _progress().is_open(c["id"])

@@ -917,6 +917,12 @@ func talk_to(settler: Settler) -> void:
 	if settler.is_down() and settler.settlement != null:
 		settler.settlement.request_help_up(self, settler)
 		return
+	# Someone who knew Sgt. Vance says what they know first (35); the E that
+	# put their card down doesn't talk to them again
+	if is_inside_tree() and StoryReader.just_closed(get_tree()):
+		return
+	if story != null and not settler.is_down() and story.speak_to(settler):
+		return
 	if settler.settlement == null:
 		var home := best_settlement_for_recruit(settler.global_position)
 		if home != null:

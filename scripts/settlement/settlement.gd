@@ -2642,6 +2642,7 @@ func start_raid() -> void:
 		r.join_raid(self, raid_from)
 		r.killed.connect(_on_raider_killed)
 		raiders.append(r)
+	StoryProgress.on_raid_started(self, raiders)  # (35: the leader's orders)
 	raid_started.emit()
 	notice.emit("Raiders at %s!" % settlement_name)
 
@@ -2749,6 +2750,7 @@ func player_near() -> bool:
 ## Raiders arrived and nobody was here: the fight's played out on paper with
 ## the guards' real guns, rounds and health, and the result applied.
 func settle_raid_on_paper(seed_value := 0) -> Dictionary:
+	StoryProgress.on_raid_started(self, [])  # (35: the orders, found by your guards)
 	if raid_phase == RaidPhase.NONE:
 		warn_raid(0.0)
 	_on_paper = true

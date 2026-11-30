@@ -53,6 +53,9 @@ var manual_tip: ManualTipCard
 ## Orders and achievements (34)
 var order_tracker: OrderTracker
 var achievement_toast: AchievementToast
+var chapter_card: ChapterCard
+var story_reader: StoryReader
+var radio_screen: RadioScreen
 @onready var crafting_screen: CraftingScreen = get_node_or_null("%CraftingScreen")
 @onready var _hint: Label = get_node_or_null("%HintLabel")
 @onready var _scope: Control = get_node_or_null("%ScopeOverlay")
@@ -62,6 +65,8 @@ const SOUND_HIT := preload("res://assets/ashfall_pack_v3/audio/ui_hitmarker.wav"
 const SOUND_KILL := preload("res://assets/ashfall_pack_v3/audio/ui_kill_confirm.wav")
 const SOUND_DENIED := preload("res://assets/ashfall_pack_v3/audio/ui_denied.wav")
 const SOUND_EARNED := preload("res://assets/ashfall_pack_v3/audio/craft_complete.wav")
+## A low brass sting as a chapter ends (35; made by tools/make_chapter_sting.py)
+const SOUND_STING := preload("res://assets/audio/chapter_sting.wav")
 
 var _weapon: HitscanWeapon
 var _health: HealthComponent
@@ -117,6 +122,14 @@ func _ready() -> void:
 	$Root.add_child(quick_bar_hud)
 	if _weapon_strip != null:
 		_weapon_strip.visible = false
+	# The story along the way (35): pages, lines, the radio, chapter cards
+	chapter_card = ChapterCard.new()
+	$Root.add_child(chapter_card)
+	chapter_card.card_shown.connect(func(_id: StringName) -> void: _play_ui(SOUND_STING))
+	story_reader = StoryReader.new()
+	add_child(story_reader)
+	radio_screen = RadioScreen.new()
+	add_child(radio_screen)
 	field_manual_screen = FieldManualScreen.new()
 	add_child(field_manual_screen)
 	manual_tip = ManualTipCard.new()
@@ -127,6 +140,9 @@ func _ready() -> void:
 	$Root.add_child(achievement_toast)
 	order_tracker.player = player
 	achievement_toast.player = player
+	chapter_card.player = player
+	story_reader.player = player
+	radio_screen.player = player
 	pause_menu = PauseMenu.new()
 	add_child(pause_menu)
 	_death_screen.visible = false
@@ -159,10 +175,13 @@ func _process(delta: float) -> void:
 	field_manual_screen.player = player
 	order_tracker.player = player
 	achievement_toast.player = player
+	chapter_card.player = player
+	story_reader.player = player
+	radio_screen.player = player
 	if player == null:
 		return
-	# (the tracker steps aside while a window's open)
-	order_tracker.modulate.a = 0.0 if is_window_open() or field_manual_screen.visible else 1.0
+	# (the tracker steps aside while a window, a card or the radio is up)
+	order_tracker.modulate.a = 0.0 if is_window_open() or field_manual_screen.visible or chapter_card.visible or radio_screen.visible else 1.0
 	_note_for_manual()
 	if field_manual_screen.visible or driving_now():
 		manual_tip.visible = false
@@ -188,14 +207,7 @@ func _process(delta: float) -> void:
 		if player.field_manual != null:
 			player.field_manual.tip.connect(manual_tip.show_tip)
 		if player.story != null:
-			player.story.chapter_done.connect(func(id: StringName) -> void:
-				var c := Orders.chapter(id)
-				var next := player.story.current_chapter()
-				var line := "%s · %s: done." % [c["label"], c["title"]]
-				if not next.is_empty():
-					line += "  Next: %s · %s" % [next["label"], next["title"]]
-				show_notice(line, Color(0.95, 0.82, 0.45))
-				_play_ui(SOUND_EARNED))
+			# (a chapter ending is its card, 35)
 			player.story.achievement_earned.connect(func(_id: StringName) -> void: _play_ui(SOUND_EARNED))
 			player.story.message.connect(func(text: String) -> void: show_notice(text, Color(0.75, 0.9, 1.0)))
 		player.transfer_refused.connect(func(_r: String) -> void: _play_ui(SOUND_DENIED))
