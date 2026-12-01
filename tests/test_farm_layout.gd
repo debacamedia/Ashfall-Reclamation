@@ -38,7 +38,7 @@ func _rail_points(step := 1.0) -> PackedVector3Array:
 		var n := ceili(a.distance_to(b) / step)
 		for j in n:
 			var q := a.lerp(b, float(j) / n)
-			out.append(Vector3(q.x, 0, q.y))
+			out.append(Vector3(q.x, ZoneGround.height(q.x, q.y), q.y))  # on the hills since 37
 	return out
 
 

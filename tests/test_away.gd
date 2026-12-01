@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 ## player within 200 m is settled on paper (RaidOnPaper), at the same odds as
 ## a real fight, with a notice and a log; coming back tells you what happened.
 
-const AWAY := Vector3(560, 0.1, -330)
+var AWAY := ZoneLayout.early_position(Vector3(560, 0.1, -330))  # where it stood before the zone grew (37)
 
 var VEG: ItemDefinition = load("res://resources/items/vegetables.tres")
 var PLANK: ItemDefinition = load("res://resources/items/wood_plank.tres")

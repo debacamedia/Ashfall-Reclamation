@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 ## guns, meals and leaving, the settlement screen, saving.
 
 const RAIDER_SCENE := preload("res://scenes/enemies/raider.tscn")
-const FARM := Vector3(307, 0, -106)
+var FARM := ZoneLayout.early_position(Vector3(307, 0, -106))  # where it stood before the zone grew (37)
 
 var VEG: ItemDefinition = load("res://resources/items/vegetables.tres")
 var SCRAP: ItemDefinition = load("res://resources/items/scrap_metal.tres")

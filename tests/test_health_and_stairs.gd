@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 ## site, not just the small ones; settlers and raiders get up stairs, so
 ## guards reach their towers.
 
-const AWAY := Vector3(520, 0.1, -180)
+var AWAY := ZoneLayout.early_position(Vector3(520, 0.1, -180))  # where it stood before the zone grew (37)
 const DT := 1.0 / 60.0
 
 var BANDAGE: ItemDefinition = load("res://resources/items/bandage.tres")

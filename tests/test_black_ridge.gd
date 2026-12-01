@@ -8,7 +8,7 @@ extends "res://tests/test_case.gd"
 
 const DT := 1.0 / 60.0
 ## Far from both places, inside the zone.
-const AWAY := Vector3(120, 0.1, 40)
+var AWAY := ZoneLayout.early_position(Vector3(120, 0.1, 40))  # where it stood before the zone grew (37)
 
 var STEW: ItemDefinition = load("res://resources/items/vegetable_stew.tres")
 
@@ -78,7 +78,9 @@ func test_the_mine_is_a_settlement() -> void:
 	for c in st.get_node("RaidPoints").get_children():
 		points.append(c as Node3D)
 	for m in points:
-		check(_on_navmesh(zone, m.global_position), "%s is on the navmesh (%s)" % [m.name, m.global_position])
+		# (raid points past the pad are set on the hills when a raid starts, 37)
+		var at := st.on_the_ground(m.global_position) if m.get_parent().name == "RaidPoints" else m.global_position
+		check(_on_navmesh(zone, at), "%s is on the navmesh (%s)" % [m.name, at])
 	check(_on_navmesh(zone, st.raid_goal()), "the stores' front is reachable")
 	# Claiming: not with raiders about
 	var p := _player(zone)

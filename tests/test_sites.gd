@@ -8,13 +8,14 @@ extends "res://tests/test_case.gd"
 
 const DT := 1.0 / 60.0
 
-## Site -> [where it stands in the zone, the road in (site coordinates)]
+## Site -> [where it stands in the zone (37: the bigger zone), the road in
+## (site coordinates)]
 const SITES := {
-	"SaintMercyClinic": [Vector3(245, 0, -205), Vector3(27, 0, -17)],
-	"AshCreekFarms": [Vector3(307, 0, -106), Vector3(0, 0, 40)],  # turned 39.5°: the road in is site +z (19.5)
-	"SmugglersGulch": [Vector3(150, 0, -395), Vector3(10, 0, 30)],
-	"BlackRidgeMine": [Vector3(262, 0, -552), Vector3(36, 0, 12)],
-	"NorthwatchOutpost": [Vector3(400, 0, -680), Vector3(0, 0, 26)],
+	"SaintMercyClinic": [Vector3(490, 0, -410), Vector3(27, 0, -17)],
+	"AshCreekFarms": [Vector3(614, 0, -212), Vector3(0, 0, 40)],  # turned 39.5°: the road in is site +z (19.5)
+	"SmugglersGulch": [Vector3(300, 0, -790), Vector3(10, 0, 30)],
+	"BlackRidgeMine": [Vector3(524, 0, -1104), Vector3(36, 0, 12)],
+	"NorthwatchOutpost": [Vector3(800, 0, -1360), Vector3(0, 0, 26)],
 }
 const NEW_TABLES := ["hospital_supplies", "pharmacy", "farm_shed", "barn_loft", "mine_supplies", "mine_explosives",
 	"mine_office", "smuggler_stash", "comms_gear"]
@@ -135,7 +136,7 @@ func test_everything_reachable_on_foot_or_by_ladder() -> void:
 		var s := _site(zone, key)
 		var start := NavigationServer3D.map_get_closest_point(map, s.transform * (SITES[key][1] as Vector3))
 		# The site's road in joins up with the outpost
-		var home := NavigationServer3D.map_get_path(map, NavigationServer3D.map_get_closest_point(map, Vector3(0, 0, 40)), start, true)
+		var home := full_path(map, NavigationServer3D.map_get_closest_point(map, Vector3(0, 0, 40)), start, true)
 		check(home.size() > 1 and home[home.size() - 1].distance_to(start) < 1.0, "%s: a way there from Outpost 17" % key)
 		var targets: Array[Node3D] = []
 		targets.append_array(s.get_node("SalvageContainers").get_children())
@@ -152,7 +153,7 @@ func test_everything_reachable_on_foot_or_by_ladder() -> void:
 						near_ladder = true
 				check(near_ladder, "%s/%s (up high) has a ladder up to it" % [key, c.name])
 				continue
-			var path := NavigationServer3D.map_get_path(map, start, goal, true)
+			var path := full_path(map, start, goal, true)
 			check(path.size() > 0 and path[path.size() - 1].distance_to(goal) < 1.0,
 				"%s/%s reachable from the road (path ends %s, goal %s)" % [key, c.name, path[path.size() - 1] if path.size() > 0 else "-", goal])
 	await _free(zone)
@@ -176,7 +177,7 @@ func test_salvage_and_pickups_placed_sensibly() -> void:
 				q.shape = bs
 			q.transform = shape.global_transform
 			q.collision_mask = PhysicsLayers.WORLD_SOLID
-			var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN \
+			var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return h["collider"] is CollisionObject3D and (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN \
 				and not str((h["collider"] as Node).name).begins_with("Floor"))
 			check(hits.is_empty(), "%s/%s clear (%s)" % [key, pile.name, hits.map(func(h: Dictionary) -> String: return str((h["collider"] as Node).name))])
 		for pk: Pickup in s.get_node("Loot").get_children():
@@ -347,7 +348,7 @@ func test_an_older_save_leaves_the_new_places_alone() -> void:
 	data["nodes"] = (data["nodes"] as Array).filter(func(e: Dictionary) -> bool:
 		return not SITES.keys().any(func(k: String) -> bool: return str(e["path"]).begins_with(k + "/")))
 	data = saves._migrate(data)
-	check(int(data["version"]) == 5, "migrated to version 5 (33.2)")
+	check(int(data["version"]) == 6, "migrated to version 6 (37)")
 	for key in SITES:
 		check((data["untouched"] as Array).has(key), "%s untouched" % key)
 	var before := {}

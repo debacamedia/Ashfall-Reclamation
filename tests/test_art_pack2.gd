@@ -92,7 +92,7 @@ func test_props_clear_on_the_floor_and_navigable() -> void:
 		q.collision_mask = PhysicsLayers.WORLD_SOLID | PhysicsLayers.INTERACTABLES
 		q.collide_with_areas = true
 		q.exclude = [p.get_rid()]
-		var hits := space.intersect_shape(q, 8).filter(func(h: Dictionary) -> bool: return (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN)
+		var hits := space.intersect_shape(q, 8).filter(func(h: Dictionary) -> bool: return h["collider"] is CollisionObject3D and (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN)
 		check(hits.is_empty(), "%s clear of walls, props and loot (%s)" % [p.name, hits.map(func(h: Dictionary) -> String: return str((h["collider"] as Node).name))])
 		# (33.2: the field radio stands on the radio room's table)
 		var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.05, p.global_position + Vector3.DOWN * 0.05, PhysicsLayers.WORLD_SOLID, [p.get_rid()]))
@@ -110,7 +110,7 @@ func test_props_clear_on_the_floor_and_navigable() -> void:
 		var front := t.global_basis.z
 		front.y = 0.0
 		var goal := t.global_position + front.normalized() * 1.2
-		var path := NavigationServer3D.map_get_path(map, start, goal, true)
+		var path := full_path(map, start, goal, true)
 		check(path.size() > 0 and path[path.size() - 1].distance_to(goal) < 1.0, "%s still reachable" % t.name)
 	_unload_level()
 
@@ -170,7 +170,7 @@ func test_saves_from_before_pack2_still_load() -> void:
 	check(saves.validate(data) == "", "save made before Pack 2 is valid")
 	# It's for the old Outpost 17 level: it moves into the zone (version 3)
 	data = saves._migrate(data)
-	check(data["level"] == ZONE_PATH and int(data["version"]) == 5, "moved into the early zone")
+	check(data["level"] == ZONE_PATH and int(data["version"]) == 6, "moved into the early zone")
 	var lvl := await _load_level()
 	# Pack 2 adds nothing to the save but its props, which (Increment 14)
 	# can be moved and scrapped

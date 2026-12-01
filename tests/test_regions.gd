@@ -265,7 +265,7 @@ func test_save_and_load_remembers_the_other_region() -> void:
 	await _teleport(p, Vector3(-12, 0.05, 2))
 	check(_sm().save_game("regions_test", b) == OK, "saved in B")
 	var data: Dictionary = _sm().read_save_file(_sm().slot_path("regions_test"))
-	check(int(data.get("version")) == 5 and data.get("level") == REGION_B, "version 5, B's level")
+	check(int(data.get("version")) == 6 and data.get("level") == REGION_B, "version 6, B's level")
 	check((data.get("regions") as Dictionary).has(REGION_A), "A's state is in the save")
 	# Forget everything, then load
 	_wm().reset()
@@ -281,7 +281,7 @@ func test_save_and_load_remembers_the_other_region() -> void:
 	# A version-1 save still loads (no regions)
 	var v1 := {"format": "ashfall_save", "version": 1, "level": REGION_A, "nodes": []}
 	check(_sm().validate(v1) == "", "v1 accepted")
-	check(_sm()._migrate(v1).get("regions") == {} and int(v1["version"]) == 5, "v1 migrated")
+	check(_sm()._migrate(v1).get("regions") == {} and int(v1["version"]) == 6, "v1 migrated")
 	_sm().delete_save("regions_test")
 	_sm().save_dir = "user://saves"
 	_wm().reset()
@@ -345,7 +345,7 @@ func test_every_ground_container_reachable_on_foot() -> void:
 					near_ladder = true
 			check(near_ladder, "%s (up high) has a ladder up to it" % c.name)
 			continue
-		var path := NavigationServer3D.map_get_path(map, start, goal, true)
+		var path := full_path(map, start, goal, true)
 		check(path.size() > 0 and path[path.size() - 1].distance_to(goal) < 1.0,
 			"%s reachable from the main road (path ends %s, goal %s)" % [c.name, path[path.size() - 1] if path.size() > 0 else "-", goal])
 	check(high == 3, "3 stashes up high: hotel roof, hotel upstairs, water tower (%d)" % high)
@@ -367,7 +367,7 @@ func test_salvage_and_pickups_placed_sensibly() -> void:
 		q.shape = shape.shape
 		q.transform = shape.global_transform
 		q.collision_mask = PhysicsLayers.WORLD_SOLID
-		var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN)
+		var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return h["collider"] is CollisionObject3D and (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN)  # (Terrain3D, 37, isn't one)
 		check(hits.is_empty(), "%s clear (%s)" % [pile.name, hits.map(func(h: Dictionary) -> String: return str((h["collider"] as Node).name))])
 	check(scrap_heaps >= 6, "scrap heaps for bulk scrap (%d)" % scrap_heaps)
 	for pk: Pickup in town.get_node("Loot").get_children():

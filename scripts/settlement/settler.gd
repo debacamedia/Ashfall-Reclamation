@@ -170,6 +170,9 @@ func _ready() -> void:
 	# Follow the path's corners closely (22.1): turning for the next point
 	# 0.8 m early cut them round a stair's newel post and into it
 	agent.path_desired_distance = 0.45
+	# The bigger zone (37) has four times the navmesh: a walk between places
+	# searches more of it than the agent's default 4,096 polygons
+	agent.path_search_max_polygons = 0
 	health.died.connect(_on_died)
 	health.damaged.connect(_on_damaged)
 	health.damage_modifier = func(info: DamageInfo) -> float: return armour.absorb(info.amount, info.type)
@@ -891,7 +894,7 @@ func across_walls(p: Vector3) -> bool:
 	if gates.is_empty():
 		return false
 	var map := get_world_3d().navigation_map
-	var path := NavigationServer3D.map_get_path(map, global_position, NavigationServer3D.map_get_closest_point(map, p), true)
+	var path := NavRebaker.full_path(map, global_position, NavigationServer3D.map_get_closest_point(map, p))
 	for g: Node in gates:
 		var at := (g as Node3D).global_position
 		for i in path.size() - 1:

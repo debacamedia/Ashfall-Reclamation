@@ -100,7 +100,10 @@ func _check_dressing(lvl: Node3D, signs: int, decals: int) -> void:
 		for d in ds.get_children():
 			var mi := d as MeshInstance3D
 			var normal := mi.global_basis.z.normalized()
-			var p := mi.global_position + normal * 0.2
+			# (3 cm off its middle: a ray exactly along the seam between two of
+			# a wall's collision boxes can slip between them, as it does at
+			# Halden's new spot, 37)
+			var p := mi.global_position + normal * 0.2 + mi.global_basis.x.normalized() * 0.03
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - normal * 0.5, PhysicsLayers.WORLD_SOLID))
 			check(not hit.is_empty() and (hit["position"] as Vector3).distance_to(p) < 0.26, "%s lies on a surface" % mi.name)
 

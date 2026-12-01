@@ -49,11 +49,14 @@ func test_outpost_uses_the_pack() -> void:
 		check(counts.get(key, 0) > 0, "Outpost 17 uses %s (%d meshes)" % [key, counts.get(key, 0)])
 	check(((lvl.get_node("Surfaces/MainRoad") as MeshInstance3D).material_override as Resource).resource_path == PACK + "materials/asphalt_worn.tres", "road is worn asphalt")
 	lvl.free()
-	# The whole zone's ground is the pack's dry dirt, in the zone's terrain shader
+	# The zone's ground was the pack's dry dirt until the hills (37): now
+	# Terrain3D, with the pack's cracked asphalt for the main road
 	var zone := instance_zone()
-	var chunk := zone.get_node("Terrain/Mesh").get_child(0) as MeshInstance3D
-	var ground := chunk.material_override as ShaderMaterial
-	check(ground != null and (ground.get_shader_parameter("albedo_tex") as Resource).resource_path == PACK + "textures/dirt_dry/albedo.png", "ground is dry dirt")
+	var t := zone.get_node("Terrain/Terrain3D") as Terrain3D
+	var names: Array = []
+	for ta: Terrain3DTextureAsset in t.assets.texture_list:
+		names.append(ta.albedo_texture.resource_path.get_file())
+	check(names.has("asphalt_cracked_albedo_height.webp"), "the main road is the pack's cracked asphalt (%s)" % [names])
 	zone.free()
 
 

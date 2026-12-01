@@ -61,6 +61,8 @@ static func of(collider: Object) -> StringName:
 		n = n.get_parent()
 	if node is CollisionObject3D and (node as CollisionObject3D).collision_layer == PhysicsLayers.TERRAIN:
 		return &"gravel"
+	if node != null and node.is_in_group("zone_terrain"):  # the early zone's hills (Terrain3D, 37)
+		return &"gravel"
 	return &"concrete"
 
 

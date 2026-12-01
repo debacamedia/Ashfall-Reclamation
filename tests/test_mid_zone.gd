@@ -7,13 +7,18 @@ extends "res://tests/test_case.gd"
 ## you're in the other zone: they catch up when you come back.
 
 const MID := "res://levels/mid_zone/mid_zone.tscn"
+
+
+## `v` on the early zone's ground (it has hills since 37).
+func _on_ground(v: Vector3) -> Vector3:
+	return Vector3(v.x, v.y + ZoneGround.height(v.x, v.z), v.z)
 const EARLY := "res://levels/early_zone/early_zone.tscn"
 const MID_PLACES := {
 	"RedMesa": "Red Mesa", "DryRiverPumpStation": "Dry River Pump Station", "CinderQuarry": "Cinder Quarry",
 	"IronVeinRailYard": "Iron Vein Rail Yard", "Dusthaven": "Dusthaven",
 	"BrokenSpurTruckStop": "Broken Spur Truck Stop", "RaiderCampScorch": "Raider Camp Scorch",
 }
-const AWAY := Vector3(120, 0.1, 40)
+var AWAY := ZoneLayout.early_position(Vector3(120, 0.1, 40))  # where it stood before the zone grew (37)
 
 var world: Node
 
@@ -76,7 +81,7 @@ func test_the_mid_zone() -> void:
 	var first := marks.get_child(0) as Node3D
 	for i in 600:
 		from = NavigationServer3D.map_get_closest_point(map, spawn)
-		var probe := NavigationServer3D.map_get_path(map, from, NavigationServer3D.map_get_closest_point(map, first.global_position), true)
+		var probe := full_path(map, from, NavigationServer3D.map_get_closest_point(map, first.global_position), true)
 		if probe.size() > 1 and Vector2(probe[-1].x - first.global_position.x, probe[-1].z - first.global_position.z).length() < 3.0:
 			break
 		await wait_physics(1)
@@ -88,13 +93,13 @@ func test_the_mid_zone() -> void:
 		check(edge.is_inside(l.global_position) and -edge.signed_distance(l.global_position) > l.radius * 0.8,
 			"%s is well inside the edge" % l.display_name)
 		check(zone.get_node(key + "/Buildings").get_child_count() >= 3, "%s is built (26)" % l.display_name)
-		var path := NavigationServer3D.map_get_path(map, from, NavigationServer3D.map_get_closest_point(map, l.global_position), true)
+		var path := full_path(map, from, NavigationServer3D.map_get_closest_point(map, l.global_position), true)
 		var end := path[path.size() - 1] if path.size() > 0 else Vector3.INF
 		check(Vector2(end.x - l.global_position.x, end.z - l.global_position.z).length() < 3.0,
 			"you can walk from the road in to %s" % l.display_name)
 	var m: ZoneMap = (zone as Zone).get_map()
 	check(m != null and m.title == "Mid Zone" and m.texture != null, "it has its own map (M)")
-	check(m.world_rect.encloses(Rect2(Vector2(300, -920), Vector2(760, 1195))), "covering all of it")
+	check(m.world_rect.encloses(Rect2(Vector2(1154, -1208), Vector2(656, 1195))), "covering all of it")
 	check(zone.get_node_or_null("Roads/Rail") != null or zone.find_child("Rail*", true, false) != null, "the railway runs on through the rail yard")
 	await _free(zone)
 
@@ -113,7 +118,7 @@ func test_the_zones_meet() -> void:
 	var out_e := e.get_node("Boundary/ToMidZone") as ZoneExit
 	var out_m := md.get_node("Boundary/ToEarlyZone") as ZoneExit
 	check(out_e != null and out_m != null, "a way through on each side")
-	check(out_e.position.distance_to(out_m.position) < 0.5, "at the same spot")
+	check(Vector2(out_e.position.x, out_e.position.z).distance_to(Vector2(out_m.position.x, out_m.position.z)) < 0.5, "at the same spot (on the ground on each side)")
 	check(out_e.target_level == MID and out_m.target_level == EARLY, "each leading to the other")
 	var arrive_m := md.get_node("Arrivals/" + str(out_e.arrival_id)) as Node3D
 	var arrive_e := e.get_node("Arrivals/" + str(out_m.arrival_id)) as Node3D
@@ -129,11 +134,13 @@ func test_the_zones_meet() -> void:
 func test_the_road_through_the_storm() -> void:
 	var zone := await load_zone()
 	var edge := zone.get_node("Boundary") as ZoneBoundary
-	var through := Vector3(662, 0.1, -288)
-	var beside := Vector3(662, 0.1, -330)
+	# (The way through moved to (1313, -576) with the bigger zone, 37)
+	var through := _on_ground(Vector3(1318.6, 0.1, -576))
+	var beside := _on_ground(Vector3(1318, 0.1, -618))
 	check(not edge.is_inside(through) and edge.exit_at(through) != null, "past the edge, on the road")
 	check(edge.damage_per_second_at(through) == 0.0, "the storm doesn't hurt on the road out")
-	check(edge.warning_at(Vector3(650, 0.1, -288)).contains("the Mid Zone"), "the warning says where the road goes: %s" % edge.warning_at(Vector3(650, 0.1, -288)))
+	var near := _on_ground(Vector3(1306.6, 0.1, -576))
+	check(edge.warning_at(near).contains("the Mid Zone"), "the warning says where the road goes: %s" % edge.warning_at(near))
 	check(edge.damage_per_second_at(beside) > 0.0 and edge.exit_at(beside) == null, "off the road it still does")
 	check(edge.warning_at(beside).contains("Turn back"), "and says turn back")
 	await _free(zone)
@@ -142,12 +149,14 @@ func test_the_road_through_the_storm() -> void:
 # ---------------------------------------------------------------- travel
 
 func test_walking_to_the_mid_zone_and_back() -> void:
-	var zone := await load_zone()
 	var previous := get_tree().current_scene
-	# Travel swaps the current scene, which has to sit under the root
-	remove_child(zone)
+	# Travel swaps the current scene, which has to sit under the root (put
+	# there straight away: Terrain3D, 37, doesn't like being moved)
+	var zone := instance_zone()
 	get_tree().root.add_child(zone)
 	get_tree().current_scene = zone
+	await wait_physics(30)
+	await wait_for_navigation(zone.get_world_3d().navigation_map)
 	var p := zone.get_node("Player") as PlayerController
 	p.inventory.add_item(load("res://resources/items/scrap_metal.tres"), 5)
 	var scrap := p.inventory.count_of(&"scrap_metal")
@@ -156,7 +165,7 @@ func test_walking_to_the_mid_zone_and_back() -> void:
 	var on_arrive := func(r: String) -> void: said.append(r)
 	world.arrived.connect(on_arrive)
 	# Walk out through the storm on the road east
-	p.global_position = Vector3(661, 0.1, -288)
+	p.global_position = _on_ground(Vector3(1318, 0.1, -576))
 	await wait_physics(4)
 	check(world.is_travelling, "crossing the edge on the road: on your way")
 	while world.is_travelling:
@@ -164,7 +173,7 @@ func test_walking_to_the_mid_zone_and_back() -> void:
 	var mid := get_tree().current_scene
 	check(mid != null and mid.scene_file_path == MID, "in the mid zone")
 	var p2 := world.find_player(mid) as PlayerController
-	check(p2 != null and p2.global_position.distance_to(Vector3(682, 0.05, -291)) < 1.0, "where the road comes in (%s)" % (p2.global_position if p2 != null else Vector3.INF))
+	check(p2 != null and p2.global_position.distance_to(Vector3(1341, 0.05, -578)) < 1.0, "where the road comes in (%s)" % (p2.global_position if p2 != null else Vector3.INF))
 	check(p2.inventory.count_of(&"scrap_metal") == scrap and is_equal_approx(p2.health.current_health, 80.0), "with your things and your health")
 	check(said.has("Mid Zone"), "Arrived at Mid Zone")
 	check(world.region_states.has(EARLY), "the early zone is remembered while you're gone")
@@ -173,14 +182,14 @@ func test_walking_to_the_mid_zone_and_back() -> void:
 	check(screen._empty.visible and screen._empty.text.contains("keep running"), "L: no settlements here; yours elsewhere keep running")
 	screen.close()
 	# And back
-	p2.global_position = Vector3(651, 0.1, -288)
+	p2.global_position = Vector3(1308, 0.1, -576)
 	await wait_physics(4)
 	check(world.is_travelling, "back through the storm")
 	while world.is_travelling:
 		await get_tree().process_frame
 	var back := get_tree().current_scene
 	check(back.scene_file_path == EARLY, "in the early zone again")
-	check((world.find_player(back) as PlayerController).global_position.distance_to(Vector3(630, 0.05, -285)) < 1.0, "on the road home")
+	check((world.find_player(back) as PlayerController).global_position.distance_to(_on_ground(Vector3(1286, 0.05, -573.5))) < 1.0, "on the road home")
 	check(world.region_states.has(MID) and not world.region_states.has(EARLY), "now the mid zone's remembered")
 	world.arrived.disconnect(on_arrive)
 	get_tree().current_scene = previous
@@ -192,7 +201,7 @@ func test_the_truck_comes_too() -> void:
 	var p := early.get_node("Player") as PlayerController
 	var truck := early.get_node("Vehicles/CargoTruck") as Truck
 	truck.cargo.inventory.add_item(load("res://resources/items/scrap_metal.tres"), 9)
-	truck.global_position = Vector3(640, 0.6, -286)
+	truck.global_position = _on_ground(Vector3(1296, 0.6, -575))
 	await wait_physics(3)
 	check(p.enter_vehicle(truck), "at the wheel")
 	var data: Dictionary = world.capture_region(early, truck, MID)
@@ -208,7 +217,7 @@ func test_the_truck_comes_too() -> void:
 	var t2 := mid.get_node_or_null("Vehicles/CargoTruck") as Truck
 	check(t2 != null and p2.vehicle == t2 and t2.driver == p2, "you drive in with it")
 	check(t2 != null and t2.cargo.inventory.count_of(&"scrap_metal") == 9, "its cargo too")
-	check(t2 != null and t2.global_position.distance_to(Vector3(682, 0.45, -291)) < 2.0, "at the road in (%s)" % (t2.global_position if t2 != null else Vector3.INF))
+	check(t2 != null and t2.global_position.distance_to(Vector3(1341, 0.45, -578)) < 2.0, "at the road in (%s)" % (t2.global_position if t2 != null else Vector3.INF))
 	check(t2 != null and (t2.global_basis * Vector3(0, 0, 1)).x > 0.9, "facing on into the zone")
 	# Park it and walk home
 	p2.leave_vehicle(true)
@@ -266,7 +275,7 @@ func test_settlements_keep_running() -> void:
 	farm.store.inventory.add_item(load("res://resources/items/vegetables.tres"), 30)
 	farm.next_raid_in = 5.0  # raiders due while you're gone
 	var hours_before := farm.clock_hours
-	p.global_position = Vector3(630, 0.1, -285)
+	p.global_position = _on_ground(Vector3(1286, 0.1, -573.5))
 	await wait_physics(3)
 	var data: Dictionary = world.capture_region(zone)
 	await _free(zone)

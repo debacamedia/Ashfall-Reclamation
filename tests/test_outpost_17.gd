@@ -178,7 +178,7 @@ func test_death_screen_and_respawn_loop() -> void:
 # ---------------------------------------------------------------- Increment 4
 
 func _nav_path(from: Vector3, to: Vector3) -> PackedVector3Array:
-	return NavigationServer3D.map_get_path(_level.get_world_3d().navigation_map, from, to, true)
+	return full_path(_level.get_world_3d().navigation_map, from, to, true)
 
 
 func test_navmesh_routes_through_gate_into_buildings() -> void:
@@ -490,7 +490,7 @@ func test_salvage_piles_on_open_ground() -> void:
 		q.shape = shape.shape
 		q.transform = shape.global_transform
 		q.collision_mask = PhysicsLayers.WORLD_SOLID
-		var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return (h["collider"] as Node).name != "Terrain" and (h["collider"] as Node).name != "Floor")
+		var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return not (h["collider"] as Node).name in ["Terrain", "Terrain3D", "Floor"])
 		check(hits.is_empty(), "%s clear of walls and props (%s)" % [pile.name, hits.map(func(h: Dictionary) -> String: return str((h["collider"] as Node).name))])
 		_player.health.revive(1.0)
 		await _teleport(pile.global_position + Vector3(0, 0.05, 1.4).rotated(Vector3.UP, pile.rotation.y), 0)

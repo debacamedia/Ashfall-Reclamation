@@ -158,8 +158,8 @@ func test_the_zone_has_a_map_picture() -> void:
 	if map == null:
 		return
 	check(map.title == "Early Zone", "titled")
-	check_near(map.texture.get_width() / map.world_rect.size.x, 2.0, 0.01, "2 pixels a metre across")
-	check_near(map.texture.get_height() / map.world_rect.size.y, 2.0, 0.01, "and down")
+	check_near(map.texture.get_width() / map.world_rect.size.x, 1.0, 0.01, "a pixel a metre across (twice the ground since 37)")
+	check_near(map.texture.get_height() / map.world_rect.size.y, 1.0, 0.01, "and down")
 	var zone := instance_zone()
 	var boundary := zone.get_node("Boundary") as ZoneBoundary
 	var inside := true
@@ -170,7 +170,7 @@ func test_the_zone_has_a_map_picture() -> void:
 		check(is_equal_approx(fmod(c.x, MapKnowledge.CELL), 0.0) and is_equal_approx(fmod(c.y, MapKnowledge.CELL), 0.0), "lined up with the map cells")
 	check(map.uv_of(map.world_of(Vector2(0.25, 0.75))).is_equal_approx(Vector2(0.25, 0.75)), "picture and world positions convert both ways")
 	# North is up: Northwatch near the top, Outpost 17 near the bottom
-	check(map.uv_of(Vector2(400, -680)).y < 0.25 and map.uv_of(Vector2(0, 5)).y > 0.7, "north is up")
+	check(map.uv_of(Vector2(800, -1360)).y < 0.25 and map.uv_of(Vector2(0, 5)).y > 0.7, "north is up")
 	zone.free()
 
 
@@ -192,7 +192,7 @@ func test_map_screen_in_the_zone() -> void:
 	check(view.zone_map != null and view.size.x > 400.0, "showing the zone's map")
 	var you := Vector2(p.global_position.x, p.global_position.z)
 	check(view.to_screen(you).distance_to(view.size / 2.0) < 2.0, "centred on you")
-	check(view.fog_at(you) > 0.5 and view.fog_at(Vector2(400, -680)) < 0.5, "Outpost 17 is explored, Northwatch isn't")
+	check(view.fog_at(you) > 0.5 and view.fog_at(Vector2(800, -1360)) < 0.5, "Outpost 17 is explored, Northwatch isn't")
 	# Markers
 	var kinds := {}
 	for m in view.markers():
@@ -210,7 +210,7 @@ func test_map_screen_in_the_zone() -> void:
 	check_near(view.zoom, MapView.ZOOM_MAX, 0.001, "zoom in up to %dx" % MapView.ZOOM_MAX)
 	view.zoom_by(0.0001, view.size / 2.0)
 	check_near(view.zoom, view.min_zoom(), 0.001, "zoom out until the whole map fits")
-	var spot := Vector2(300, -300)
+	var spot := Vector2(600, -600)
 	view.zoom = 2.0
 	var at := view.to_screen(spot)
 	view.zoom_by(1.25, at)
@@ -219,12 +219,12 @@ func test_map_screen_in_the_zone() -> void:
 	check(view.zone_map.world_rect.grow(1.0).has_point(view.centre), "you can't drag the map away")
 	# Pins: right-click to drop, on the compass, right-click again to remove
 	view.zoom = 1.0
-	view.centre_on(Vector2(250, -250))
+	view.centre_on(Vector2(500, -500))
 	await get_tree().process_frame
-	view.pin_action(view.to_screen(Vector2(150, -395)))
+	view.pin_action(view.to_screen(Vector2(300, -790)))
 	check(p.map_knowledge.pins.size() == 1, "right-click drops a pin")
 	var pin_at: Vector2 = p.map_knowledge.pins[0]["at"]
-	check(pin_at.distance_to(Vector2(150, -395)) < 1.0, "where you clicked")
+	check(pin_at.distance_to(Vector2(300, -790)) < 1.5, "where you clicked")
 	var mark := screen.pin_mark(1)
 	check(mark != null and mark.is_in_group("landmarks") and mark.get_compass_name() == "Pin 1", "it's on the compass")
 	check(mark != null and mark.marker_color == MapKnowledge.pin_color(1) and mark.radius == 0.0, "in its colour, and never 'arrived at'")
@@ -237,7 +237,7 @@ func test_map_screen_in_the_zone() -> void:
 	check(first.text.begins_with("Outpost 17"), "nearest first: %s" % first.text)
 	var last := screen._places_box.get_child(6).get_child(1) as Button
 	last.pressed.emit()
-	check(view.centre.distance_to(Vector2(400, -680)) < 1.0, "click a place to look at it: %s" % last.text)
+	check(view.centre.distance_to(Vector2(800, -1360)) < 1.0, "click a place to look at it: %s" % last.text)
 	# Keys: Tab swaps to the inventory, M closes
 	p.controlled_locally = true
 	screen._input(_action("inventory"))
@@ -263,7 +263,7 @@ func test_pins_survive_a_save_in_the_zone() -> void:
 	var p := zone.get_node("Player") as PlayerController
 	var hud := zone.get_node("HUD") as HUD
 	await wait_physics(10)
-	p.request_add_pin(Vector2(262, -552))
+	p.request_add_pin(Vector2(524, -1104))
 	await get_tree().process_frame
 	check(hud.map_screen.pin_mark(1) != null, "a pin on the compass without opening the map")
 	var data := SaveManager.build_save_data(zone)

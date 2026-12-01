@@ -5,9 +5,9 @@ extends "res://tests/test_case.gd"
 ## guard posts and farm plots are planned in build mode. What's built adds
 ## beds, shelves, guard spots and fields.
 
-const FARM := Vector3(307, 0, -106)
+var FARM := ZoneLayout.early_position(Vector3(307, 0, -106))  # where it stood before the zone grew (37)
 ## Far from the farm (newcomers arrive while you're away), inside the zone.
-const AWAY := Vector3(520, 0.1, -180)
+var AWAY := ZoneLayout.early_position(Vector3(520, 0.1, -180))  # where it stood before the zone grew (37)
 const DT := 1.0 / 60.0
 
 var PLANK: ItemDefinition = load("res://resources/items/wood_plank.tres")

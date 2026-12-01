@@ -12,22 +12,24 @@ extends SceneTree
 ## Writes levels/<zone>/map.webp (the picture) and map.tres (a ZoneMap).
 
 ## Each zone: [title, the ground the map covers (x, z of the north-west
-## corner, then size, m)], ~70 m past its playable area all round.
+## corner, then size, m), pixels a metre], ~70 m past its playable area all
+## round.
 const ZONES := {
-	# Playable x -160…660, z -800…160
-	"early_zone": ["Early Zone", Rect2(-232, -872, 960, 1104)],
-	# Playable x 300…1060, z -920…275 (Increment 25)
-	"mid_zone": ["Mid Zone", Rect2(228, -992, 904, 1340)],
+	# Playable x -160…1320, z -1600…320 (twice the size, Increment 37: 1 px a
+	# metre keeps the picture the size it was)
+	"early_zone": ["Early Zone", Rect2(-232, -1672, 1624, 2064), 1.0],
+	# Playable x 1154…1810, z -1208…-13 (Increment 25; moved east in 37)
+	"mid_zone": ["Mid Zone", Rect2(1084, -1280, 796, 1337), 2.0],
 }
 
 var ZONE := "res://levels/early_zone/early_zone.tscn"
 var OUT := "res://levels/early_zone/"
 var TITLE := "Early Zone"
-var RECT := Rect2(-232, -872, 960, 1104)
-const PX_PER_M := 2.0
+var RECT := Rect2(-232, -1672, 1624, 2064)
+var PX_PER_M := 1.0
 ## Each tile is this many metres square.
 const TILE_M := 128.0
-const CAMERA_HEIGHT := 160.0
+const CAMERA_HEIGHT := 240.0  # over the hills (37)
 
 var vp: SubViewport
 var cam: Camera3D
@@ -41,6 +43,7 @@ func _initialize() -> void:
 		OUT = "res://levels/%s/" % key
 		TITLE = ZONES[key][0]
 		RECT = ZONES[key][1]
+		PX_PER_M = ZONES[key][2]
 	_run.call_deferred()
 
 
@@ -65,6 +68,9 @@ func _run() -> void:
 	cam.rotation_degrees = Vector3(-90, 0, 0)  # straight down, north up
 	vp.add_child(cam)
 	cam.make_current()
+	# Terrain3D (37) draws its finest ground round the camera it's given
+	for t in zone.find_children("*", "Terrain3D", true, false):
+		t.call("set_camera", cam)
 	for i in 4:
 		await process_frame
 
@@ -136,6 +142,10 @@ func _prepare(zone: Node) -> void:
 			g.visibility_range_begin = 0.0
 			g.visibility_range_end = 0.0
 			g.lod_bias = 100.0
+		if n is DirectionalLight3D:
+			# The ground's this far below the camera: in the shadows' reach
+			# (past it, the cascades streak across the map)
+			(n as DirectionalLight3D).directional_shadow_max_distance = CAMERA_HEIGHT + 120.0
 		if n.has_method("set_process"):
 			n.set_process(false)
 	for e in get_nodes_in_group("enemies"):

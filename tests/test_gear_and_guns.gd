@@ -107,9 +107,10 @@ func test_dying_in_the_storm_leaves_gear_where_you_can_reach_it() -> void:
 	var p := zone.get_node("Player") as PlayerController
 	var edge := ZoneBoundary.find_in(get_tree())
 	# Walk east from Halden's until 8 m into the storm
-	var at := Vector3(450, 0.05, -300)
-	while edge.signed_distance(at) < 8.0 and at.x < 2000.0:
+	var at := Vector3(900, 0.05, -600)
+	while edge.signed_distance(at) < 8.0 and at.x < 3000.0:
 		at.x += 1.0
+	at.y = ZoneGround.height(at.x, at.z) + 0.05
 	await _put(p, at)
 	check(edge.signed_distance(p.global_position) > 0.0, "out in the ash storm (%.1f m past the edge)" % edge.signed_distance(p.global_position))
 	p.inventory.add_item(SCRAP, 3)

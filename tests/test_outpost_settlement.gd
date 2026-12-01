@@ -102,7 +102,7 @@ func test_the_buildings() -> void:
 		var front := t.global_basis.z
 		front.y = 0.0
 		var goal := t.global_position + front.normalized() * 1.1
-		var path := NavigationServer3D.map_get_path(map, start, goal, true)
+		var path := full_path(map, start, goal, true)
 		check(path.size() > 0 and path[path.size() - 1].distance_to(goal) < 1.0, "%s reachable on foot" % t.name)
 	await _free(zone)
 
@@ -136,7 +136,9 @@ func test_outpost_17_is_a_settlement() -> void:
 	for c in kitchen.cook_spots():
 		points.append(c)
 	for m in points:
-		check(_on_navmesh(zone, m.global_position), "%s is on the navmesh (%s)" % [m.name, m.global_position])
+		# (raid points past the pad are set on the hills when a raid starts, 37)
+		var at := st.on_the_ground(m.global_position) if m.get_parent().name == "RaidPoints" else m.global_position
+		check(_on_navmesh(zone, at), "%s is on the navmesh (%s)" % [m.name, at])
 	# The walls, the range and the gardens are within its claim
 	for corner in [Vector3(-31.85, 0, -24.5), Vector3(-31.85, 0, 24.5), Vector3(EAST_X, 0, -24.5), Vector3(EAST_X, 0, 24.5)]:
 		check(Vector2(corner.x - st.global_position.x, corner.z - st.global_position.z).length() < st.claim_radius, "%s within the claim" % corner)
@@ -181,7 +183,7 @@ func test_saves_from_before_the_rebuild_load() -> void:
 	old["nodes"].append({"path": "Outpost17/Loot/WarehouseShelfScrap", "scene": "res://scenes/items/pickup.tscn", "parent": "Outpost17/Loot",
 		"data": {"item": "scrap_metal", "quantity": 6, "position": [-24.5, 1.33, 13.0], "yaw": 0.0}})
 	var data: Dictionary = saves._migrate(old)
-	check(int(data["version"]) == 5, "brought up to version 5")
+	check(int(data["version"]) == 6, "brought up to version 6")
 	var paths := (data["nodes"] as Array).map(func(e: Dictionary) -> String: return str(e["path"]))
 	check(not paths.has("Outpost17/FiringRange/RangeTower") and not paths.has("Outpost17/Props/ContainerC"), "what's gone stays gone")
 	saves.apply_save_data(data, zone)

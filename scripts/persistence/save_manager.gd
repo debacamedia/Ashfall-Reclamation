@@ -64,7 +64,7 @@ signal loaded(path: String)
 signal failed(reason: String)
 
 const FORMAT := "ashfall_save"
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const QUICK_SLOT := "quicksave"
 const AUTO_SLOT := "autosave"
 ## The level the old Outpost 17 / Halden's Crossing levels became part of.
@@ -401,6 +401,8 @@ func _apply_after_scene_change(data: Dictionary, path: String) -> void:
 ##   2 → 3: Outpost 17 and Halden's Crossing became sites in the early zone.
 ##   3 → 4: the five new places kept as they are.
 ##   4 → 5: Outpost 17 rebuilt (33.2).
+##   5 → 6: the early zone at twice the size, with hills; the mid zone moved
+##          east to meet it (37).
 func _migrate(data: Dictionary) -> Dictionary:
 	if int(data.get("version", 1)) < 2:
 		data["regions"] = {}
@@ -414,7 +416,93 @@ func _migrate(data: Dictionary) -> Dictionary:
 	if int(data.get("version", 4)) < 5:
 		data = rebuilt_outpost_17(data)
 		data["version"] = 5
+	if int(data.get("version", 5)) < 6:
+		data = bigger_world(data)
+		data["version"] = 6
 	return data
+
+
+## The bigger world (Increment 37): everything saved where it stood in the
+## old layout goes where ZoneLayout puts it (each place's things move with
+## the place; out in the open the land doubles away from Outpost 17, onto
+## the new hills; the mid zone moves east). The level you're in, and those
+## remembered while you're elsewhere; your map (what you'd uncovered stays
+## uncovered, pins move) and the story's things raiders dropped.
+static func bigger_world(data: Dictionary) -> Dictionary:
+	var level := str(data.get("level", ""))
+	if data.get("nodes") is Array:
+		for e in data["nodes"]:
+			if e is Dictionary and (e as Dictionary).get("data") is Dictionary:
+				_bigger_entry(e["data"], level)
+	var regions: Variant = data.get("regions")
+	if regions is Dictionary:
+		for other: String in regions:
+			var state: Variant = regions[other]
+			if state is Dictionary and (state as Dictionary).get("nodes") is Array:
+				for e in state["nodes"]:
+					if e is Dictionary and (e as Dictionary).get("data") is Dictionary:
+						_bigger_entry(e["data"], other)
+	return data
+
+
+const _BIGGER_POSITIONS := ["position", "origin", "raid_from"]
+
+
+static func _bigger_entry(d: Dictionary, level: String) -> void:
+	for key: String in _BIGGER_POSITIONS:
+		var v: Variant = d.get(key)
+		if v is Array and (v as Array).size() == 3 and (v as Array).all(func(x: Variant) -> bool: return x is float or x is int):
+			var q := ZoneLayout.moved(level, Vector3(v[0], v[1], v[2]))
+			d[key] = [q.x, q.y, q.z]
+	# The player's maps (by zone: "early_zone", "mid_zone") and the story's
+	# dropped things (raiders fall in the early zone)
+	var maps: Variant = d.get("maps")
+	if maps is Dictionary:
+		for id: String in maps:
+			var zone_level := "res://levels/%s/%s.tscn" % [id, id]
+			if maps[id] is Dictionary:
+				maps[id] = _bigger_map(maps[id], zone_level)
+	var story: Variant = d.get("story")
+	if story is Dictionary and (story as Dictionary).get("dropped") is Dictionary:
+		var dropped: Dictionary = story["dropped"]
+		for id: String in dropped:
+			var v: Variant = dropped[id]
+			if v is Array and (v as Array).size() == 3:
+				var q := ZoneLayout.moved(ZoneLayout.EARLY_LEVEL, Vector3(float(v[0]), float(v[1]), float(v[2])))
+				dropped[id] = [q.x, q.y, q.z]
+
+
+## A map's uncovered ground and pins, moved: each old cell's square goes
+## where its corners now are (so twice the cells out in the open).
+static func _bigger_map(m: Dictionary, level: String) -> Dictionary:
+	var out := m.duplicate(true)
+	if m.get("pins") is Array:
+		var pins := []
+		for pin: Variant in m["pins"]:
+			if pin is Array and (pin as Array).size() == 3:
+				var q := ZoneLayout.moved_point(level, Vector2(float(pin[1]), float(pin[2])))
+				pins.append([int(pin[0]), snappedf(q.x, 0.1), snappedf(q.y, 0.1)])
+		out["pins"] = pins
+	var old := MapKnowledge.new()
+	old.from_data(m)
+	if old.cells.is_empty():
+		return out
+	var moved := MapKnowledge.new()
+	for c: Vector2i in old.cells:
+		var a := Vector2(c) * MapKnowledge.CELL
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for corner in [a, a + Vector2(MapKnowledge.CELL, 0), a + Vector2(0, MapKnowledge.CELL), a + Vector2.ONE * MapKnowledge.CELL]:
+			var q := ZoneLayout.moved_point(level, corner)
+			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
+			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
+		var c0 := MapKnowledge.cell_of(lo + Vector2(0.01, 0.01))
+		var c1 := MapKnowledge.cell_of(hi - Vector2(0.01, 0.01))
+		for x in range(c0.x, c1.x + 1):
+			for z in range(c0.y, c1.y + 1):
+				moved.cells[Vector2i(x, z)] = true
+	out["cells"] = moved.to_data().get("cells")
+	return out
 
 
 ## Outpost 17 rebuilt (Increment 33.2): a save from before forgets what's

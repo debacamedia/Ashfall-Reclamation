@@ -8,7 +8,7 @@ var failures: PackedStringArray = []
 ## The early zone (Increment 15): Outpost 17 at the origin, Halden's
 ## Crossing at HALDENS_AT, five more places, the ash-storm edge.
 const ZONE_PATH := "res://levels/early_zone/early_zone.tscn"
-const HALDENS_AT := Vector3(450, 0, -275)
+var HALDENS_AT := ZoneLayout.early_position(Vector3(450, 0, -275))  # where it stood before the zone grew (37)
 
 
 func check(condition: bool, message: String) -> void:
@@ -47,6 +47,18 @@ func make_static_box(size: Vector3, position: Vector3, layer := PhysicsLayers.ST
 
 ## Builds a flat navigable floor (with optional box obstacles: [size, position])
 ## inside a NavigationRegion3D, bakes it, and waits until paths work.
+## Waits until a zone freed by the last test has left the navigation map:
+## with the early zone's hills (37) the map takes a few seconds to sync, and
+## paths meanwhile still run over the zone's navmesh (Outpost 17's tiles sit
+## round the origin, where these floors go).
+func wait_for_zone_gone(map: RID) -> void:
+	var far := Vector3(600, 0, -600)
+	for i in 900:
+		if NavigationServer3D.map_get_iteration_id(map) == 0 or NavigationServer3D.map_get_closest_point(map, far).distance_to(far) > 100.0:
+			return
+		await get_tree().physics_frame
+
+
 func make_nav_floor(size := Vector3(60, 1, 60), obstacles: Array = []) -> NavigationRegion3D:
 	var region := NavigationRegion3D.new()
 	var nm := NavigationMesh.new()
@@ -58,6 +70,7 @@ func make_nav_floor(size := Vector3(60, 1, 60), obstacles: Array = []) -> Naviga
 	nm.agent_max_climb = 0.25
 	region.navigation_mesh = nm
 	add_child(region)
+	await wait_for_zone_gone(region.get_world_3d().navigation_map)
 	var floor_body := StaticBody3D.new()
 	floor_body.collision_layer = PhysicsLayers.TERRAIN
 	floor_body.position = Vector3(0, -size.y / 2.0, 0)
@@ -83,6 +96,21 @@ func make_nav_floor(size := Vector3(60, 1, 60), obstacles: Array = []) -> Naviga
 
 
 ## Waits (up to ~5 s) until the navigation map answers path queries.
+## The way on foot from `from` to `to` on `map`, searching the whole navmesh
+## (the early zone's hills, 37, are far more polygons than a path looks
+## through by default).
+static func full_path(map: RID, from: Vector3, to: Vector3, optimize := true) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = from
+	q.target_position = to
+	q.path_search_max_polygons = 0
+	q.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_CORRIDORFUNNEL if optimize else NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	return res.path
+
+
 func wait_for_navigation(map: RID) -> void:
 	for i in 300:
 		await get_tree().physics_frame

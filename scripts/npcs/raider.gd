@@ -141,6 +141,8 @@ func _ready() -> void:
 	# Follow the path's corners closely (22.1): turning for the next point
 	# 0.8 m early cut them round a stair's newel post and into it
 	agent.path_desired_distance = 0.45
+	# The early zone's hills (37) are more navmesh than a path looks through by default
+	agent.path_search_max_polygons = 0
 	if home_position == Vector3.INF:
 		home_position = global_position
 	health.damaged.connect(_on_damaged)

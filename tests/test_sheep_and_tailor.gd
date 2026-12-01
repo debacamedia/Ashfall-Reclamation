@@ -11,7 +11,7 @@ extends "res://tests/fortify_helpers.gd"
 ## then everyone else. And once everything else at Ash Creek is built, its
 ## fences become a palisade with palisade gates, then that's reinforced.
 
-const FARM_AWAY := Vector3(520, 0.1, -180)
+var FARM_AWAY := ZoneLayout.early_position(Vector3(520, 0.1, -180))  # where it stood before the zone grew (37)
 
 var WOOL: ItemDefinition = load("res://resources/items/wool.tres")
 var CLOTHES: ItemDefinition = load("res://resources/items/wool_clothes.tres")

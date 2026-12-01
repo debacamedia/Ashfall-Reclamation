@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 ## so four Miners; a Rock Face (build mode, B), put with its back against
 ## rock inside a place you hold, is timbered workings for two more.
 
-const AWAY := Vector3(120, 0.1, 40)
+var AWAY := ZoneLayout.early_position(Vector3(120, 0.1, 40))  # where it stood before the zone grew (37)
 
 var VEG: ItemDefinition = load("res://resources/items/vegetables.tres")
 

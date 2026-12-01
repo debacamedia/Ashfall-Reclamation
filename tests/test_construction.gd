@@ -40,6 +40,7 @@ func _world(bake := false) -> NavigationRegion3D:
 	nm.agent_height = 1.75
 	region.navigation_mesh = nm
 	add_child(region)
+	await wait_for_zone_gone(region.get_world_3d().navigation_map)
 	var fl := make_static_box(Vector3(40, 1, 40), Vector3(0, -0.5, 0), PhysicsLayers.TERRAIN)
 	fl.add_to_group("navigation_geometry")
 	structures = Node3D.new()
@@ -120,7 +121,7 @@ func _wait_rebake_zone(nav: Node) -> void:
 
 func _path(region: NavigationRegion3D, from: Vector3, to: Vector3) -> PackedVector3Array:
 	var map := region.get_world_3d().navigation_map
-	return NavigationServer3D.map_get_path(map, NavigationServer3D.map_get_closest_point(map, from),
+	return full_path(map, NavigationServer3D.map_get_closest_point(map, from),
 		NavigationServer3D.map_get_closest_point(map, to), true)
 
 
