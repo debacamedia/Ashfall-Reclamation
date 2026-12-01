@@ -108,6 +108,10 @@ func _build() -> void:
 	_menu_button(col, "Achievements", "Achievements", func() -> void: show_page("achievements"))
 	_menu_button(col, "SettingsButton", "Settings", func() -> void: show_page("settings"))
 	_menu_button(col, "About", "About", func() -> void: show_page("about"))
+	# The bigger world's look test (36): Run from Godot only, like F4
+	if OS.is_debug_build():
+		_menu_button(col, "LookTest", "Look test", func() -> void:
+			get_tree().change_scene_to_file("res://levels/look_test/look_test.tscn"))
 	_menu_button(col, "Quit", "Quit", func() -> void: get_tree().quit())
 	var ver := _label(VERSION + "  ·  made with Godot", 13, DIM)
 	ver.name = "Version"
@@ -528,7 +532,7 @@ func _about_page() -> Control:
 
 
 ## The About page: the game, then the credits and every licence the game
-## has to carry (Godot's and the fonts').
+## has to carry (Godot's, the fonts', Terrain3D's and Sky3D's).
 static func about_text() -> String:
 	var t := ""
 	t += "[b]ASHFALL: Reclamation[/b] is a survival game set on a coast burned grey by the ash. You start at Outpost 17, an army post its garrison was ordered to hold and never left, with a machete and the Field Manual of the sergeant who held it last. Scavenge, fight raiders, claim the places around you and build them into settlements that feed, arm and defend themselves.\n\n"
@@ -537,10 +541,13 @@ static func about_text() -> String:
 	t += "A DeBaca Video Game Studios game.\n\n"
 	t += "[b]Characters, animations, clothes, guns, farm buildings and Halden's Crossing's city kit[/b] by Quaternius (quaternius.com), CC0: thank you.\n"
 	t += "[b]Fonts:[/b] Special Elite by Astigmatic (Apache License 2.0) and Caveat by the Caveat Project Authors (SIL Open Font License 1.1), via Google Fonts.\n"
+	t += "[b]Trees, grass and rocks[/b] from Quaternius's Stylized Nature MegaKit, CC0. [b]Ground textures[/b] from Poly Haven (polyhaven.com), CC0.\n"
+	t += "[b]Terrain3D[/b] by Cory Petkovsek, Roope Palmroos and contributors, and [b]Sky3D[/b] by Cory Petkovsek and contributors (MIT). Sky3D's Milky Way: \"The Milky Way panorama\" by ESO/S. Brunier, CC BY 4.0; its moon map by GPoSM, MIT.\n"
 	t += "[b]Made with the Godot Engine[/b] (godotengine.org), MIT licence.\n\n"
 	t += "[color=#f2b860][b]LICENCES[/b][/color]\n\n"
 	t += "[b]Godot Engine[/b]\n" + Engine.get_license_text().replace("[", "[lb]") + "\n\n"
-	for f: Array in [["Caveat", "res://assets/fonts/LICENSE_Caveat_OFL.txt"], ["Special Elite", "res://assets/fonts/LICENSE_SpecialElite_Apache.txt"]]:
+	for f: Array in [["Caveat", "res://assets/fonts/LICENSE_Caveat_OFL.txt"], ["Special Elite", "res://assets/fonts/LICENSE_SpecialElite_Apache.txt"],
+			["Terrain3D", "res://addons/terrain_3d/LICENSE.txt"], ["Sky3D", "res://addons/sky_3d/LICENSE.txt"]]:
 		var body := FileAccess.get_file_as_string(f[1])
 		t += "[b]%s[/b]\n%s\n\n" % [f[0], body.replace("[", "[lb]")]
 	return t

@@ -1,0 +1,12 @@
+Poly Haven textures (polyhaven.com): CC0 1.0 Universal (public domain).
+
+Licence checked 30 Nov 2026: polyhaven.com/license says every asset on the
+site is CC0, free for any use including commercial, no credit needed.
+
+The 4K source maps were downloaded by the user and are kept in
+"Ashfall Assets/Textures - Poly Haven" on the Mac's Desktop. The files here
+are 2K WebP made from them for Terrain3D (colour with height in alpha,
+normal with roughness in alpha):
+
+  aerial_rocks_02, burned_ground_01, dry_ground_01, forest_ground_04,
+  forest_leaves_02, grass_path_2, rocky_terrain_02

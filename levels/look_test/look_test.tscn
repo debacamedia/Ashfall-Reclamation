@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/look_test.gd" id="1_look"]
+[ext_resource type="PackedScene" path="res://levels/outpost_17/outpost_17.tscn" id="2_o17"]
+
+[node name="LookTest" type="Node3D"]
+script = ExtResource("1_look")
+
+[node name="Outpost17" parent="." instance=ExtResource("2_o17")]
