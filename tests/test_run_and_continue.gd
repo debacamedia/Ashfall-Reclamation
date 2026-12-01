@@ -241,7 +241,8 @@ func test_a_save_from_october_still_loads() -> void:
 	var zone := await load_zone()
 	check(await _load_fixture("res://tests/fixtures/save_v3_oct26.json", zone) == OK, "loaded a version 3 save from 26 Oct (before settlements)")
 	var p := zone.get_node("Player") as PlayerController
-	check(p.global_position.distance_to(Vector3(440, 0, -265)) < 1.0, "where it was saved (%s)" % p.global_position)
+	# (moved with Halden's into the bigger zone, 37)
+	check(p.global_position.distance_to(ZoneLayout.early_position(Vector3(440, 0, -265))) < 1.0, "where it was saved (%s)" % p.global_position)
 	check(not Settlement.find(get_tree(), &"ash_creek").is_claimed, "nothing claimed yet, and the settlements are all there")
 	remove_child(zone)
 	zone.free()

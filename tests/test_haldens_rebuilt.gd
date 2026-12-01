@@ -240,7 +240,7 @@ func test_raiders_can_walk_in() -> void:
 			var half: float = spec["d"] / 2.0 if side in ["n", "s"] else spec["w"] / 2.0
 			var outside := b.global_transform * (o * (half + 3.0) + axis * float(dd[0]))
 			var inside := b.global_transform * (o * (half - 2.0) + axis * float(dd[0]))
-			var path := NavigationServer3D.map_get_path(map, outside, inside, true)
+			var path := full_path(map, outside, inside, true)
 			check(not path.is_empty() and path[-1].distance_to(inside) < 1.0, "%s: a way in through the %s door" % [spec["name"], side])
 	remove_child(zone)
 	zone.free()

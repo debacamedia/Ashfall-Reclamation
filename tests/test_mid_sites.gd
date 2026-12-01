@@ -10,13 +10,13 @@ const MID := "res://levels/mid_zone/mid_zone.tscn"
 
 ## Site -> [where it stands in the zone, the road in (site coordinates)]
 const SITES := {
-	"RedMesa": [Vector3(700, 0, -735), Vector3(12, 0, 80)],
-	"DryRiverPumpStation": [Vector3(752, 0, -455), Vector3(-52, 0, 0)],
-	"CinderQuarry": [Vector3(890, 0, -545), Vector3(-80, 0, 4)],
-	"IronVeinRailYard": [Vector3(830, 0, -300), Vector3(10, 0, -42)],
-	"Dusthaven": [Vector3(770, 0, -105), Vector3(0, 0, 0)],
-	"BrokenSpurTruckStop": [Vector3(600, 0, 95), Vector3(26, 0, -46)],
-	"RaiderCampScorch": [Vector3(740, 0, 160), Vector3(6, 0, -62)],
+	"RedMesa": [Vector3(1450, 0, -1023), Vector3(12, 0, 80)],
+	"DryRiverPumpStation": [Vector3(1502, 0, -743), Vector3(-52, 0, 0)],
+	"CinderQuarry": [Vector3(1640, 0, -833), Vector3(-80, 0, 4)],
+	"IronVeinRailYard": [Vector3(1580, 0, -588), Vector3(10, 0, -42)],
+	"Dusthaven": [Vector3(1520, 0, -393), Vector3(0, 0, 0)],
+	"BrokenSpurTruckStop": [Vector3(1350, 0, -193), Vector3(26, 0, -46)],
+	"RaiderCampScorch": [Vector3(1490, 0, -128), Vector3(6, 0, -62)],
 }
 const NEW_TABLES := ["mesa_sheriff", "pump_parts", "water_treatment", "quarry_office", "rail_freight", "rail_office",
 	"dusthaven_police", "diner_kitchen", "motel_room", "scorch_cache", "scorch_warlord"]
@@ -171,11 +171,11 @@ func test_containers_clear_on_floors_and_searchable() -> void:
 func test_everything_reachable_on_foot_or_by_ladder() -> void:
 	var zone := await _mid()
 	var map := zone.get_world_3d().navigation_map
-	var gate := NavigationServer3D.map_get_closest_point(map, Vector3(682, 0, -291))
+	var gate := NavigationServer3D.map_get_closest_point(map, ZoneLayout.mid_position(Vector3(682, 0, -291)))
 	for key: String in SITES:
 		var s := zone.get_node(key) as Node3D
 		var start := NavigationServer3D.map_get_closest_point(map, s.transform * (SITES[key][1] as Vector3))
-		var there := NavigationServer3D.map_get_path(map, gate, start, true)
+		var there := full_path(map, gate, start, true)
 		check(there.size() > 1 and there[there.size() - 1].distance_to(start) < 1.0, "%s: a way there from the road in" % key)
 		var targets: Array[Node3D] = []
 		targets.append_array(s.get_node("SalvageContainers").get_children())
@@ -192,7 +192,7 @@ func test_everything_reachable_on_foot_or_by_ladder() -> void:
 						near_ladder = true
 				check(near_ladder, "%s/%s (up high) has a ladder up to it" % [key, c.name])
 				continue
-			var path := NavigationServer3D.map_get_path(map, start, goal, true)
+			var path := full_path(map, start, goal, true)
 			check(path.size() > 0 and path[path.size() - 1].distance_to(goal) < 1.0,
 				"%s/%s reachable from the road (path ends %s, goal %s)" % [key, c.name, path[path.size() - 1] if path.size() > 0 else "-", goal])
 	await _free(zone)
@@ -233,11 +233,11 @@ func test_the_roads_stay_open() -> void:
 	# Drive-through: a clear line along each road through a place (nothing solid on it)
 	var zone := await _mid()
 	var space := zone.get_world_3d().direct_space_state
-	for seg: Array in [["Red Mesa's street", Vector3(712, 1.0, -652), Vector3(712, 1.0, -760)],
-			["Dusthaven's main street", Vector3(766, 1.0, -55), Vector3(770, 1.0, -105)],
-			["into Dusthaven from the north", Vector3(762, 1.0, -160), Vector3(770, 1.0, -105)],
-			["the east road past the rail yard", Vector3(790, 1.0, -346), Vector3(850, 1.0, -350)],
-			["the road north past Dry River", Vector3(694, 1.0, -420), Vector3(694, 1.0, -480)]]:
+	for seg: Array in [["Red Mesa's street", Vector3(1462, 1.0, -940), Vector3(1462, 1.0, -1048)],
+			["Dusthaven's main street", Vector3(1516, 1.0, -343), Vector3(1520, 1.0, -393)],
+			["into Dusthaven from the north", Vector3(1512, 1.0, -448), Vector3(1520, 1.0, -393)],
+			["the east road past the rail yard", Vector3(1540, 1.0, -634), Vector3(1600, 1.0, -638)],
+			["the road north past Dry River", Vector3(1444, 1.0, -708), Vector3(1444, 1.0, -768)]]:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(seg[1], seg[2], PhysicsLayers.STRUCTURES))
 		check(hit.is_empty(), "%s is clear (%s)" % [seg[0], (hit.get("collider") as Node).get_path() if not hit.is_empty() else ""])
 	await _free(zone)

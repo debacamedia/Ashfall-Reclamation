@@ -178,7 +178,7 @@ func test_death_screen_and_respawn_loop() -> void:
 # ---------------------------------------------------------------- Increment 4
 
 func _nav_path(from: Vector3, to: Vector3) -> PackedVector3Array:
-	return NavigationServer3D.map_get_path(_level.get_world_3d().navigation_map, from, to, true)
+	return full_path(_level.get_world_3d().navigation_map, from, to, true)
 
 
 func test_navmesh_routes_through_gate_into_buildings() -> void:

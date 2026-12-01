@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 ## and out in the zone, that grow back; a lumber stack; the farm's woodlot
 ## and the Woodcutter job that keeps the stores in planks.
 
-const AWAY := Vector3(520, 0.1, -180)
+var AWAY := ZoneLayout.early_position(Vector3(520, 0.1, -180))  # where it stood before the zone grew (37)
 const ZONE_TOOL := "res://tools/build_early_zone.gd"
 
 var WOOD: ItemDefinition = load("res://resources/items/wood.tres")

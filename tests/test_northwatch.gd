@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 ## same recipes you do (a pistol is 16 Scrap Metal through pipes, plate and
 ## springs), into the Armory Locker, for you to haul to your other places.
 
-const AWAY := Vector3(120, 0.1, 40)
+var AWAY := ZoneLayout.early_position(Vector3(120, 0.1, 40))  # where it stood before the zone grew (37)
 
 var SCRAP: ItemDefinition = load("res://resources/items/scrap_metal.tres")
 var PLANK: ItemDefinition = load("res://resources/items/wood_plank.tres")

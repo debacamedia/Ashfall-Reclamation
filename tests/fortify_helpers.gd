@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 ## places, newcomers, finishing sites, waiting on the navmesh, saves in a
 ## test folder. Not a suite itself.
 
-const AWAY := Vector3(120, 0.1, 40)
+var AWAY := ZoneLayout.early_position(Vector3(120, 0.1, 40))  # where it stood before the zone grew (37)
 const TEST_DIR := "user://test_saves_fortify"
 
 var SCRAP: ItemDefinition = load("res://resources/items/scrap_metal.tres")
@@ -109,7 +109,7 @@ func _gate_of(st: Settlement) -> SettlementGate:
 
 func _path(zone: Node3D, from: Vector3, to: Vector3) -> PackedVector3Array:
 	var map := zone.get_world_3d().navigation_map
-	return NavigationServer3D.map_get_path(map, NavigationServer3D.map_get_closest_point(map, from), to, true)
+	return full_path(map, NavigationServer3D.map_get_closest_point(map, from), to, true)
 
 
 ## How close the path comes to the gate's opening.

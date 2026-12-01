@@ -67,7 +67,7 @@ func _pickup(item: ItemDefinition, qty: int, at: Vector3, node_name: String) -> 
 
 func test_save_manager_autoload() -> void:
 	check(saves != null, "SaveManager autoload exists")
-	check(saves.SAVE_VERSION == 5, "save version 5 (Outpost 17 rebuilt, Increment 33.2)")
+	check(saves.SAVE_VERSION == 6, "save version 6 (the zone grew, Increment 37)")
 	check(saves.slot_path("quicksave") == TEST_DIR + "/quicksave.json", "slot path: %s" % saves.slot_path("quicksave"))
 	check(InputMap.has_action("quick_save") and InputMap.has_action("quick_load"), "quick save / load actions")
 	var f5 := InputEventKey.new()

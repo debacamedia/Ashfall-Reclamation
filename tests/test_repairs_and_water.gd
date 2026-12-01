@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 ## on the building list, Builders mend what's damaged, survivors walk out of
 ## the buildings they're found in, and the pump can be upgraded.
 
-const AWAY := Vector3(520, 0.1, -180)
+var AWAY := ZoneLayout.early_position(Vector3(520, 0.1, -180))  # where it stood before the zone grew (37)
 
 var PLANK: ItemDefinition = load("res://resources/items/wood_plank.tres")
 var SCRAP: ItemDefinition = load("res://resources/items/scrap_metal.tres")

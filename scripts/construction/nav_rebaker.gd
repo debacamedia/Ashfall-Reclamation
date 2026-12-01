@@ -17,6 +17,10 @@ extends Node
 ##
 ## Bodies in the "nav_passable" group (settlement gates, 27) are left out of
 ## the bake, so paths run through them.
+##
+## The early zone's ground is Terrain3D (Increment 37), which Godot's own
+## bake can't see: its faces under the tile are added to what's parsed, and
+## the tile's baked from that.
 
 signal baked
 
@@ -27,11 +31,27 @@ const TILE_MARGIN := 10.0
 
 var region: NavigationRegion3D
 var _pending := false
+## A bake over Terrain3D under way (37)
+var _baking := false
 var _wait := 0.0
 var _own_mesh := false
 
 
 ## Asks for a rebake where `node` is. Safe to call often.
+
+## The way on foot from `from` to `to` on `map`, looking through the whole
+## navmesh: the early zone's hills (37) are more polygons than a path looks
+## through by default, so a long way came back cut short.
+static func full_path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = from
+	q.target_position = to
+	q.path_search_max_polygons = 0
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	return res.path
+
 static func request(node: Node) -> void:
 	for region in regions_for(node):
 		if not region.is_inside_tree():
@@ -118,7 +138,7 @@ static func _has_tiles(nav: Node) -> bool:
 
 ## True while a rebake is waiting or running.
 func is_busy() -> bool:
-	return _pending or (region != null and region.is_baking())
+	return _pending or _baking or (region != null and region.is_baking())
 
 
 func _ready() -> void:
@@ -137,13 +157,14 @@ func _ready() -> void:
 ## mesh, from another thread), so a guard tower could be in the mesh but not
 ## in anyone's paths.
 func _on_bake_finished() -> void:
-	if region != null and region.navigation_mesh != null:
+	_baking = false
+	if region != null and is_instance_valid(region) and region.navigation_mesh != null:
 		NavigationServer3D.region_set_navigation_mesh(region.get_rid(), region.navigation_mesh)
 	baked.emit()
 
 
 func _process(delta: float) -> void:
-	if not _pending or region == null or region.is_baking():
+	if not _pending or region == null or region.is_baking() or _baking:
 		return
 	_wait -= delta
 	if _wait > 0.0:
@@ -156,7 +177,19 @@ func _process(delta: float) -> void:
 	# geometry's read here and now (the bake itself runs on a thread), so
 	# their bodies are off the structures layer just for that read.
 	var lifted := lift_passable(region)
-	region.bake_navigation_mesh(true)
+	var terrain := region.get_tree().get_first_node_in_group("zone_terrain") as Node3D
+	if terrain != null and terrain.has_method("generate_nav_mesh_source_geometry"):
+		var nm := region.navigation_mesh
+		var source := NavigationMeshSourceGeometryData3D.new()
+		NavigationServer3D.parse_source_geometry_data(nm, source, region)
+		# A few metres past the tile: the terrain's points aren't on the tile lines
+		var faces: PackedVector3Array = terrain.call("generate_nav_mesh_source_geometry", nm.filter_baking_aabb.grow(6.0), false)
+		if not faces.is_empty():
+			source.add_faces(faces, Transform3D.IDENTITY)
+		_baking = true
+		NavigationServer3D.bake_from_source_geometry_data_async(nm, source, _on_bake_finished)
+	else:
+		region.bake_navigation_mesh(true)
 	for b: CollisionObject3D in lifted:
 		if is_instance_valid(b):
 			b.collision_layer = lifted[b]

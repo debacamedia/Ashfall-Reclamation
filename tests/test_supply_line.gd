@@ -6,7 +6,7 @@ extends "res://tests/test_case.gd"
 ## every settlement hour by each place's share, by headcount until you set
 ## the shares on the settlement screen.
 
-const AWAY := Vector3(120, 0.1, 40)
+var AWAY := ZoneLayout.early_position(Vector3(120, 0.1, 40))  # where it stood before the zone grew (37)
 
 var SCRAP: ItemDefinition = load("res://resources/items/scrap_metal.tres")
 var PLANK: ItemDefinition = load("res://resources/items/wood_plank.tres")

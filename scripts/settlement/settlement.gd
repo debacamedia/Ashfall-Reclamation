@@ -2836,7 +2836,7 @@ func _paper_gate() -> SettlementGate:
 	if not is_inside_tree():
 		return null
 	var goal := raid_goal()
-	var path := NavigationServer3D.map_get_path(get_world_3d().navigation_map, raid_from, goal, true)
+	var path := NavRebaker.full_path(get_world_3d().navigation_map, raid_from, goal)
 	var best: SettlementGate = null
 	var best_d := 4.0
 	for n in get_tree().get_nodes_in_group("settlement_gates"):
@@ -2880,7 +2880,7 @@ func _paper_break_in() -> Array:
 	if not is_inside_tree():
 		return broke
 	var goal := raid_goal()
-	var path := NavigationServer3D.map_get_path(get_world_3d().navigation_map, raid_from, goal, true)
+	var path := NavRebaker.full_path(get_world_3d().navigation_map, raid_from, goal)
 	if not path.is_empty() and path[path.size() - 1].distance_to(goal) < 2.5:
 		return broke
 	var best: Structure = null

@@ -8,7 +8,7 @@ extends "res://tests/test_case.gd"
 
 const DT := 1.0 / 60.0
 ## Far from both places, inside the zone.
-const AWAY := Vector3(120, 0.1, 40)
+var AWAY := ZoneLayout.early_position(Vector3(120, 0.1, 40))  # where it stood before the zone grew (37)
 
 var STEW: ItemDefinition = load("res://resources/items/vegetable_stew.tres")
 

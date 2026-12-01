@@ -6,7 +6,7 @@ extends "res://tests/test_case.gd"
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const WORKBENCH := preload("res://scenes/world/stations/workbench.tscn")
-const AWAY := Vector3(520, 0.1, -180)
+var AWAY := ZoneLayout.early_position(Vector3(520, 0.1, -180))  # where it stood before the zone grew (37)
 const DT := 1.0 / 60.0
 
 var LEATHER: ItemDefinition = load("res://resources/items/leather.tres")

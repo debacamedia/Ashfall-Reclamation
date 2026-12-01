@@ -120,7 +120,7 @@ func _wait_rebake_zone(nav: Node) -> void:
 
 func _path(region: NavigationRegion3D, from: Vector3, to: Vector3) -> PackedVector3Array:
 	var map := region.get_world_3d().navigation_map
-	return NavigationServer3D.map_get_path(map, NavigationServer3D.map_get_closest_point(map, from),
+	return full_path(map, NavigationServer3D.map_get_closest_point(map, from),
 		NavigationServer3D.map_get_closest_point(map, to), true)
 
 

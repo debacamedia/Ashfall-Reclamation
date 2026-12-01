@@ -1,0 +1,140 @@
+[gd_resource type="Terrain3DAssets" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/rocky_terrain_02_albedo_height.webp" id="1_vl1jr"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/rocky_terrain_02_normal_rough.webp" id="2_hexi5"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/aerial_rocks_02_albedo_height.webp" id="3_qx7k8"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/aerial_rocks_02_normal_rough.webp" id="4_ok870"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/forest_leaves_02_albedo_height.webp" id="5_j7cr1"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/forest_leaves_02_normal_rough.webp" id="6_t832q"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/grass_path_2_albedo_height.webp" id="7_u6pjo"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/grass_path_2_normal_rough.webp" id="8_6nvha"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/dry_ground_01_albedo_height.webp" id="9_r7q3q"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/dry_ground_01_normal_rough.webp" id="10_o8yv1"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/forest_ground_04_albedo_height.webp" id="11_wy0co"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/forest_ground_04_normal_rough.webp" id="12_odw3v"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/burned_ground_01_albedo_height.webp" id="13_mh0bl"]
+[ext_resource type="Texture2D" path="res://assets/terrain/polyhaven/burned_ground_01_normal_rough.webp" id="14_3jefg"]
+[ext_resource type="Texture2D" path="res://assets/terrain/ashfall/asphalt_cracked_albedo_height.webp" id="15_rn68i"]
+[ext_resource type="Texture2D" path="res://assets/terrain/ashfall/asphalt_cracked_normal_rough.webp" id="16_dptde"]
+[ext_resource type="Texture2D" path="res://assets/terrain/ashfall/desert_sand_albedo_height.webp" id="17_s5vjx"]
+[ext_resource type="Texture2D" path="res://assets/terrain/ashfall/desert_sand_normal_rough.webp" id="18_7y88e"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eoxrj"]
+transparency = 4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+backlight_enabled = true
+backlight = Color(0.5, 0.5, 0.5, 1)
+distance_fade_mode = 1
+distance_fade_min_distance = 128.0
+distance_fade_max_distance = 96.0
+metadata/terrain3d_generated_material = true
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_4tmtg"]
+generated_type = 1
+height_offset = 0.5
+density = 10.0
+material_override = SubResource("StandardMaterial3D_eoxrj")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 128.0
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_ysftv"]
+name = "rocky_terrain_02"
+albedo_color = Color(0.92, 0.94, 0.86, 1)
+albedo_texture = ExtResource("1_vl1jr")
+normal_texture = ExtResource("2_hexi5")
+uv_scale = 0.11
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_imxvv"]
+name = "aerial_rocks_02"
+id = 1
+albedo_color = Color(0.95, 0.95, 0.95, 1)
+albedo_texture = ExtResource("3_qx7k8")
+normal_texture = ExtResource("4_ok870")
+uv_scale = 0.06
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_c8ew8"]
+name = "forest_leaves_02"
+id = 2
+albedo_color = Color(0.72, 0.74, 0.6, 1)
+albedo_texture = ExtResource("5_j7cr1")
+normal_texture = ExtResource("6_t832q")
+uv_scale = 0.12
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_3hjx0"]
+name = "grass_path_2"
+id = 3
+albedo_color = Color(0.78, 0.77, 0.72, 1)
+albedo_texture = ExtResource("7_u6pjo")
+normal_texture = ExtResource("8_6nvha")
+uv_scale = 0.12
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_gv0rt"]
+name = "dry_ground_01"
+id = 4
+albedo_color = Color(0.8, 0.78, 0.74, 1)
+albedo_texture = ExtResource("9_r7q3q")
+normal_texture = ExtResource("10_o8yv1")
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_g7fpl"]
+name = "forest_ground_04"
+id = 5
+albedo_color = Color(0.85, 0.85, 0.82, 1)
+albedo_texture = ExtResource("11_wy0co")
+normal_texture = ExtResource("12_odw3v")
+uv_scale = 0.12
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_2mn3b"]
+name = "forest_ground_04"
+id = 6
+albedo_color = Color(0.62, 0.58, 0.54, 1)
+albedo_texture = ExtResource("11_wy0co")
+normal_texture = ExtResource("12_odw3v")
+uv_scale = 0.16
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_fu5hq"]
+name = "burned_ground_01"
+id = 7
+albedo_color = Color(0.9, 0.9, 0.9, 1)
+albedo_texture = ExtResource("13_mh0bl")
+normal_texture = ExtResource("14_3jefg")
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_x4m6c"]
+name = "asphalt_cracked"
+id = 8
+albedo_color = Color(0.85, 0.85, 0.85, 1)
+albedo_texture = ExtResource("15_rn68i")
+normal_texture = ExtResource("16_dptde")
+uv_scale = 0.12
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_v4a3x"]
+name = "desert_sand"
+id = 9
+albedo_color = Color(0.95, 0.92, 0.86, 1)
+albedo_texture = ExtResource("17_s5vjx")
+normal_texture = ExtResource("18_7y88e")
+detiling_rotation = 0.2
+detiling_shift = 0.2
+
+[resource]
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_4tmtg")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_ysftv"), SubResource("Terrain3DTextureAsset_imxvv"), SubResource("Terrain3DTextureAsset_c8ew8"), SubResource("Terrain3DTextureAsset_3hjx0"), SubResource("Terrain3DTextureAsset_gv0rt"), SubResource("Terrain3DTextureAsset_g7fpl"), SubResource("Terrain3DTextureAsset_2mn3b"), SubResource("Terrain3DTextureAsset_fu5hq"), SubResource("Terrain3DTextureAsset_x4m6c"), SubResource("Terrain3DTextureAsset_v4a3x")])

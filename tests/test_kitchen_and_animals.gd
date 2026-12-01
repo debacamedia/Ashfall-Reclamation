@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 ## animals, collects eggs and butchers the spares; you can cook in the
 ## kitchen and butcher an animal yourself.
 
-const AWAY := Vector3(520, 0.1, -180)
+var AWAY := ZoneLayout.early_position(Vector3(520, 0.1, -180))  # where it stood before the zone grew (37)
 
 var VEG: ItemDefinition = load("res://resources/items/vegetables.tres")
 var MEAT: ItemDefinition = load("res://resources/items/raw_meat.tres")

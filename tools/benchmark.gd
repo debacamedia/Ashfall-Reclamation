@@ -13,18 +13,19 @@ extends SceneTree
 
 ## [name, position (feet), yaw (deg, 0 = north), pitch (deg)]
 const ROUTE := [
+	# (The bigger zone, Increment 37: each stop moved with its place)
 	["Outpost yard", Vector3(4, 0, 10), -60.0, 0.0],
 	["Outpost gate, looking out", Vector3(0, 0, 30), 180.0, 0.0],
-	["Main road to Halden's", Vector3(300, 0, 8), 140.0, 0.0],
-	["Halden's, Main Street", Vector3(450, 0, -230), 0.0, 0.0],
-	["Halden's water tower", Vector3(416, 9.15, -237), 115.0, -4.0],
-	["Farm, looking at Halden's", Vector3(336, 0, -88), -40.0, 0.0],
-	["Inside the hospital", Vector3(244, 0, -205), 0.0, 0.0],
-	["Hospital roof", Vector3(241, 7.0, -203), 60.0, -3.0],
-	["Smuggler's Gulch", Vector3(158, 0, -365), 0.0, 0.0],
-	["Black Ridge Mine", Vector3(290, 0, -545), 90.0, 0.0],
-	["Northwatch", Vector3(400, 0, -652), 0.0, 0.0],
-	["Open ground", Vector3(200, 0, -150), -30.0, 0.0],
+	["Main road to Halden's", Vector3(460, 0, 30), 140.0, 0.0],
+	["Halden's, Main Street", Vector3(900, 0, -505), 0.0, 0.0],
+	["Halden's water tower", Vector3(866, 9.15, -512), 115.0, -4.0],
+	["Farm, looking at Halden's", Vector3(643, 0, -194), -40.0, 0.0],
+	["Inside the hospital", Vector3(489, 0, -410), 0.0, 0.0],
+	["Hospital roof", Vector3(486, 7.0, -408), 60.0, -3.0],
+	["Smuggler's Gulch", Vector3(308, 0, -760), 0.0, 0.0],
+	["Black Ridge Mine", Vector3(552, 0, -1097), 90.0, 0.0],
+	["Northwatch", Vector3(800, 0, -1332), 0.0, 0.0],
+	["Open ground", Vector3(400, 0, -300), -30.0, 0.0],
 ]
 
 var results: Array = []
@@ -67,7 +68,9 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	print("%-28s %8s %8s %10s %6s" % ["spot", "objects", "draws", "prims", "fps"])
 	for stop in ROUTE:
-		p.global_position = stop[1] + Vector3(0, 0.05, 0)
+		var at: Vector3 = stop[1]
+		at.y = maxf(at.y, ZoneGround.height(at.x, at.z))  # on the hills (37)
+		p.global_position = at + Vector3(0, 0.05, 0)
 		p.rotation_degrees.y = stop[2]
 		p.head.rotation_degrees.x = stop[3]
 		for i in 8:

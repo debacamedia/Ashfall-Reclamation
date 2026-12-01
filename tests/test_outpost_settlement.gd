@@ -102,7 +102,7 @@ func test_the_buildings() -> void:
 		var front := t.global_basis.z
 		front.y = 0.0
 		var goal := t.global_position + front.normalized() * 1.1
-		var path := NavigationServer3D.map_get_path(map, start, goal, true)
+		var path := full_path(map, start, goal, true)
 		check(path.size() > 0 and path[path.size() - 1].distance_to(goal) < 1.0, "%s reachable on foot" % t.name)
 	await _free(zone)
 

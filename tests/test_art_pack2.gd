@@ -110,7 +110,7 @@ func test_props_clear_on_the_floor_and_navigable() -> void:
 		var front := t.global_basis.z
 		front.y = 0.0
 		var goal := t.global_position + front.normalized() * 1.2
-		var path := NavigationServer3D.map_get_path(map, start, goal, true)
+		var path := full_path(map, start, goal, true)
 		check(path.size() > 0 and path[path.size() - 1].distance_to(goal) < 1.0, "%s still reachable" % t.name)
 	_unload_level()
 
@@ -170,7 +170,7 @@ func test_saves_from_before_pack2_still_load() -> void:
 	check(saves.validate(data) == "", "save made before Pack 2 is valid")
 	# It's for the old Outpost 17 level: it moves into the zone (version 3)
 	data = saves._migrate(data)
-	check(data["level"] == ZONE_PATH and int(data["version"]) == 5, "moved into the early zone")
+	check(data["level"] == ZONE_PATH and int(data["version"]) == 6, "moved into the early zone")
 	var lvl := await _load_level()
 	# Pack 2 adds nothing to the save but its props, which (Increment 14)
 	# can be moved and scrapped

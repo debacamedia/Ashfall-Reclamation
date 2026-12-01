@@ -3,19 +3,20 @@ extends "res://tests/test_case.gd"
 ## (Outpost 17 on the coast, Halden's Crossing to the north-east, five
 ## more places, built out in Increment 16), walkable end to end, an ash-storm edge instead of
 ## border walls, the compass and place names, sleeping spawners, navmesh
-## tiles, and saves from the old levels moved into the zone.
+## tiles, and saves from the old levels moved into the zone. Increment 37:
+## twice the size, with hills (Terrain3D); the places on level pads.
 
 const DT := 1.0 / 60.0
 
 ## Where each place stands (x, z) and roughly how far from Outpost 17 (m)
 const PLACES := {
 	"Outpost17": Vector2(0, 5),
-	"HaldensCrossing": Vector2(450, -275),
-	"SaintMercyClinic": Vector2(245, -205),
-	"AshCreekFarms": Vector2(307, -106),
-	"SmugglersGulch": Vector2(150, -395),
-	"BlackRidgeMine": Vector2(262, -552),
-	"NorthwatchOutpost": Vector2(400, -680),
+	"HaldensCrossing": Vector2(900, -550),
+	"SaintMercyClinic": Vector2(490, -410),
+	"AshCreekFarms": Vector2(614, -212),
+	"SmugglersGulch": Vector2(300, -790),
+	"BlackRidgeMine": Vector2(524, -1104),
+	"NorthwatchOutpost": Vector2(800, -1360),
 }
 
 
@@ -28,7 +29,7 @@ func _run(p: PlayerController, ticks: int, f: InputFrame = null) -> void:
 
 
 func _teleport(p: PlayerController, pos: Vector3, yaw_deg := 0.0) -> void:
-	p.global_position = pos
+	p.global_position = Vector3(pos.x, maxf(pos.y, ZoneGround.height(pos.x, pos.z) + 0.05), pos.z)
 	p.rotation_degrees.y = yaw_deg
 	p.velocity = Vector3.ZERO
 	await wait_physics(4)
@@ -46,7 +47,7 @@ func test_the_zone_is_the_game() -> void:
 	check(load("res://scripts/core/boot.gd").GAME_LEVEL == ZONE_PATH, "the game starts in the early zone (after the boot screen, Increment 24.1)")
 	var zone := instance_zone()
 	check(zone is Zone, "zone root script")
-	for n in ["Lighting/WorldEnvironment", "Terrain/Ground", "Terrain/Sea", "Roads/MainRoad", "Roads/Railway", "Rocks",
+	for n in ["Lighting/WorldEnvironment", "Terrain/Terrain3D", "Terrain/Sea", "Roads/Railway", "Rocks",
 			"Landmarks", "Boundary", "Boundary/Backstop", "Navigation", "Structures", "PlayerSpawn", "Player", "HUD",
 			"GameMode", "StormEffects", "Ambience", "DistantWind"]:
 		check(zone.get_node_or_null(n) != null, "has %s" % n)
@@ -75,13 +76,13 @@ func test_places_where_the_map_puts_them() -> void:
 	# The map's directions: north is -z, east is +x
 	var h: Vector2 = PLACES["HaldensCrossing"]
 	check(h.x > 300 and h.y < -200, "Halden's is north-east of the outpost")
-	check(Vector2.ZERO.distance_to(h) > 450 and Vector2.ZERO.distance_to(h) < 600, "a few minutes' walk (%.0f m)" % Vector2.ZERO.distance_to(h))
+	check(Vector2.ZERO.distance_to(h) > 950 and Vector2.ZERO.distance_to(h) < 1150, "twice as far as it was (%.0f m, 37)" % Vector2.ZERO.distance_to(h))
 	var n: Vector2 = PLACES["NorthwatchOutpost"]
 	check(n.y < PLACES["BlackRidgeMine"].y and n.y < h.y, "Northwatch furthest north")
 	# Coast to the west of the outpost: the boundary's sea edges
 	var edge := zone.get_node("Boundary") as ZoneBoundary
 	check(edge.nearest_kind(Vector3(-150, 0, 0)) == ZoneBoundary.Kind.SEA, "sea to the west of the outpost")
-	check(edge.nearest_kind(Vector3(655, 0, -300)) == ZoneBoundary.Kind.STORM, "storm to the east of Halden's")
+	check(edge.nearest_kind(Vector3(1300, 0, -620)) == ZoneBoundary.Kind.STORM, "storm to the east of Halden's")
 	for key in PLACES:
 		var c: Vector2 = PLACES[key]
 		check(edge.signed_distance(Vector3(c.x, 0, c.y)) < -60.0, "%s well inside the edge" % key)
@@ -91,15 +92,14 @@ func test_places_where_the_map_puts_them() -> void:
 func test_flat_ground_under_every_place() -> void:
 	var zone := await load_zone()
 	var space := zone.get_world_3d().direct_space_state
-	var ground := zone.get_node("Terrain/Ground") as StaticBody3D
 	for key in PLACES:
 		var c: Vector2 = PLACES[key]
 		for off in [Vector2(-30, 0), Vector2(30, 0), Vector2(0, 40), Vector2(0, -40)]:
 			var at := Vector3(c.x + off.x, 50, c.y + off.y)
 			var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 100, PhysicsLayers.TERRAIN)
 			var hit := space.intersect_ray(q)
-			check(not hit.is_empty() and hit["collider"] == ground and absf((hit["position"] as Vector3).y) < 0.01,
-				"%s: flat ground at %s" % [key, off])
+			check(not hit.is_empty() and absf((hit["position"] as Vector3).y) < 0.05,
+				"%s: flat ground at %s (%s)" % [key, off, hit.get("position")])
 	await _free(zone)
 
 
@@ -133,12 +133,12 @@ func test_every_place_reachable_on_foot() -> void:
 		var r := 30.0 if key != "HaldensCrossing" else 0.0
 		var goal := Vector3(c.x, 0, c.y) + Vector3(-c.x, 0, -c.y).normalized() * r
 		goal = NavigationServer3D.map_get_closest_point(map, goal)
-		var path := NavigationServer3D.map_get_path(map, gate, goal, true)
+		var path := full_path(map, gate, goal, true)
 		var length := 0.0
 		for k in range(1, path.size()):
 			length += path[k].distance_to(path[k - 1])
 		check(path.size() > 1 and path[path.size() - 1].distance_to(goal) < 1.0, "%s reachable from the outpost gate" % key)
-		check(length > Vector2(c.x, c.y - 40).length() * 0.8 and length < 1600.0, "%s: %.0f m on foot" % [key, length])
+		check(length > Vector2(c.x, c.y - 40).length() * 0.8 and length < 3200.0, "%s: %.0f m on foot" % [key, length])
 	await _free(zone)
 
 
@@ -162,17 +162,18 @@ func test_storm_edge_warns_hurts_and_stops_you() -> void:
 	var zone := await load_zone()
 	var edge := zone.get_node("Boundary") as ZoneBoundary
 	var p := zone.get_node("Player") as PlayerController
-	# East of Halden's: the storm side (south of the road out, 25)
-	var inside := Vector3(560, 0.05, -310)
+	# East of Halden's: the storm side (south of the road out, 25); the edge
+	# runs through x 1273 here (37)
+	var inside := Vector3(1180, 0.05, -310)
 	check(edge.is_inside(inside) and edge.storm_level(inside) == 0.0 and edge.warning_at(inside) == "", "calm well inside")
-	var near := Vector3(645, 0, -310)  # ~11 m inside the edge
+	var near := Vector3(1262, 0, -310)  # ~11 m inside the edge
 	check(edge.storm_level(near) > 0.0 and edge.warning_at(near).contains("Turn back"), "haze and a warning near the edge")
 	check(edge.damage_per_second_at(near) == 0.0, "no damage before the edge")
-	var out := Vector3(680, 0, -310)
+	var out := Vector3(1297, 0, -310)
 	check(not edge.is_inside(out) and edge.damage_per_second_at(out) > edge.damage_per_second_min * 0.99, "past the edge the storm hurts")
-	check(edge.damage_per_second_at(Vector3(685, 0, -310)) > edge.damage_per_second_at(Vector3(670, 0, -310)), "more the further you go")
+	check(edge.damage_per_second_at(Vector3(1302, 0, -310)) > edge.damage_per_second_at(Vector3(1287, 0, -310)), "more the further you go")
 	# Walk east into it: hurt, and stopped by the backstop
-	await _teleport(p, Vector3(600, 0.05, -310), -90)
+	await _teleport(p, Vector3(1217, 0.05, -310), -90)
 	var w := InputFrame.new()
 	w.move = Vector2(0, -1)
 	await _run(p, 60 * 22, w)
@@ -191,7 +192,7 @@ func test_storm_cause_of_death() -> void:
 	var p := zone.get_node("Player") as PlayerController
 	var gm := zone.get_node("GameMode") as GameMode
 	p.health.current_health = 3.0
-	await _teleport(p, Vector3(690, 0.05, -310))
+	await _teleport(p, Vector3(1307, 0.05, -310))
 	await wait_physics(60)
 	check(p.is_dead(), "died in the storm")
 	check(gm.get_death_cause(p) == edge.death_message, "cause: %s" % gm.get_death_cause(p))
@@ -221,7 +222,7 @@ func test_storm_effects_follow_your_player() -> void:
 	var we := zone.get_node("Lighting/WorldEnvironment") as WorldEnvironment
 	await wait_physics(10)
 	check(fx.level < 0.01 and fx.warning == "", "clear at the outpost")
-	await _teleport(p, Vector3(668, 0.05, -310))  # off the road out (25)
+	await _teleport(p, Vector3(1285, 0.05, -310))  # off the road out (25)
 	await get_tree().create_timer(1.5).timeout
 	check(fx.level > 0.5, "the haze closes in (%.2f)" % fx.level)
 	check(fx.warning != "" and (fx.get_node("StormWarning") as Label).visible, "warning shown: %s" % fx.warning)
@@ -270,7 +271,7 @@ func test_compass_and_place_names_on_the_hud() -> void:
 	await get_tree().create_timer(0.8).timeout
 	check(compass.current_place != null and compass.current_place.display_name == "Halden's Crossing", "walked into Halden's Crossing")
 	check(compass.last_banner == "Halden's Crossing", "its name shown on arrival")
-	await _teleport(p, Vector3(200, 0.05, -120))
+	await _teleport(p, Vector3(300, 0.05, -260))
 	await get_tree().create_timer(0.8).timeout
 	check(compass.current_place == null, "out in the open between places")
 	await _free(zone)
@@ -372,7 +373,7 @@ func test_building_rebakes_only_nearby_tiles() -> void:
 			break
 	check(Vector2(on.x - wall.global_position.x, on.z - wall.global_position.z).length() > 0.2, "raiders path round the new wall")
 	# Far tiles still join up: the whole zone is still walkable
-	var path := NavigationServer3D.map_get_path(map, NavigationServer3D.map_get_closest_point(map, Vector3(0, 0, 40)),
+	var path := full_path(map, NavigationServer3D.map_get_closest_point(map, Vector3(0, 0, 40)),
 		NavigationServer3D.map_get_closest_point(map, HALDENS_AT), true)
 	check(path.size() > 1 and path[path.size() - 1].distance_to(HALDENS_AT) < 2.0, "still a way to Halden's")
 	await _free(zone)
@@ -408,7 +409,7 @@ func test_old_saves_move_into_the_zone() -> void:
 	var old := _v2_save_in_town()
 	check(saves.validate(old) == "", "a version 2 save is still valid")
 	var data: Dictionary = saves._migrate(old.duplicate(true))
-	check(int(data["version"]) == 5 and data["level"] == ZONE_PATH, "now a version 5 save of the zone")
+	check(int(data["version"]) == 6 and data["level"] == ZONE_PATH, "now a version 6 save of the zone")
 	check((data["regions"] as Dictionary).is_empty(), "both old levels are part of the zone now")
 	var by_path := {}
 	for e: Dictionary in data["nodes"]:
@@ -431,7 +432,10 @@ func test_old_saves_move_into_the_zone() -> void:
 	var built := ConstructionRules.structures_root(zone).get_children()
 	check(built.size() == 2, "both walls rebuilt (%d)" % built.size())
 	var origins := built.map(func(s: Node) -> Vector3: return (s as Node3D).global_position)
-	check(origins.any(func(o: Vector3) -> bool: return o.distance_to(HALDENS_AT + Vector3(-60, 0, 70)) < 0.01), "the town's wall in the town")
+	var town_wall := ZoneLayout.early_position(Vector3(390, 0, -205))  # Halden's old spot + (-60, 0, 70)
+	# (just outside the town's fence, between it and Ash Creek's: it goes a little way with each)
+	check(town_wall.distance_to(HALDENS_AT + Vector3(-60, town_wall.y - HALDENS_AT.y, 70)) < 15.0, "by the town still (%s)" % town_wall)
+	check(origins.any(func(o: Vector3) -> bool: return o.distance_to(town_wall) < 0.1), "the town's wall in the town (%s, not %s)" % [origins, town_wall])
 	check(origins.any(func(o: Vector3) -> bool: return o.distance_to(Vector3(-6, 0, -8)) < 0.01), "the outpost's wall at the outpost")
 	for i in 600:
 		await get_tree().process_frame
@@ -474,7 +478,7 @@ func test_save_and_load_across_the_zone() -> void:
 	await _teleport(p, HALDENS_AT + Vector3(-20, 0.05, 10))
 	check(saves.save_game("zone_test", zone) == OK, "saved in the town")
 	var data: Dictionary = saves.read_save_file(saves.slot_path("zone_test"))
-	check(int(data["version"]) == 5 and data["level"] == ZONE_PATH and not data.has("untouched"), "one level, version 5")
+	check(int(data["version"]) == 6 and data["level"] == ZONE_PATH and not data.has("untouched"), "one level, version 6")
 	await _free(zone)
 	var zone2 := await load_zone()
 	check(saves.load_game("zone_test", zone2) == OK, "loaded into a fresh zone")

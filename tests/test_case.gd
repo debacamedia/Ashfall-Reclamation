@@ -8,7 +8,7 @@ var failures: PackedStringArray = []
 ## The early zone (Increment 15): Outpost 17 at the origin, Halden's
 ## Crossing at HALDENS_AT, five more places, the ash-storm edge.
 const ZONE_PATH := "res://levels/early_zone/early_zone.tscn"
-const HALDENS_AT := Vector3(450, 0, -275)
+var HALDENS_AT := ZoneLayout.early_position(Vector3(450, 0, -275))  # where it stood before the zone grew (37)
 
 
 func check(condition: bool, message: String) -> void:
@@ -83,6 +83,21 @@ func make_nav_floor(size := Vector3(60, 1, 60), obstacles: Array = []) -> Naviga
 
 
 ## Waits (up to ~5 s) until the navigation map answers path queries.
+## The way on foot from `from` to `to` on `map`, searching the whole navmesh
+## (the early zone's hills, 37, are far more polygons than a path looks
+## through by default).
+static func full_path(map: RID, from: Vector3, to: Vector3, optimize := true) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = from
+	q.target_position = to
+	q.path_search_max_polygons = 0
+	q.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_CORRIDORFUNNEL if optimize else NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	return res.path
+
+
 func wait_for_navigation(map: RID) -> void:
 	for i in 300:
 		await get_tree().physics_frame
