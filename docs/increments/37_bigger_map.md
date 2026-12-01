@@ -112,7 +112,7 @@ The cloud's GPU-less renderer crashes on Terrain3D in its usual mode (Forward+),
 
 Many older suites now use the new positions (`ZoneLayout.early_position`) and look through the whole navmesh for paths.
 
-**The full run:** __FULL__
+**The full run:** 634 of 635 pass. The one failure is the dry-fire click, a timing test that has failed in full runs before (33, 33.1); it passes alone.
 
 ## Next
 
