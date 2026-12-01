@@ -490,7 +490,7 @@ func test_salvage_piles_on_open_ground() -> void:
 		q.shape = shape.shape
 		q.transform = shape.global_transform
 		q.collision_mask = PhysicsLayers.WORLD_SOLID
-		var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return (h["collider"] as Node).name != "Terrain" and (h["collider"] as Node).name != "Floor")
+		var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return not (h["collider"] as Node).name in ["Terrain", "Terrain3D", "Floor"])
 		check(hits.is_empty(), "%s clear of walls and props (%s)" % [pile.name, hits.map(func(h: Dictionary) -> String: return str((h["collider"] as Node).name))])
 		_player.health.revive(1.0)
 		await _teleport(pile.global_position + Vector3(0, 0.05, 1.4).rotated(Vector3.UP, pile.rotation.y), 0)
