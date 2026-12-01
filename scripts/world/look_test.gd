@@ -3,7 +3,8 @@ extends Node3D
 ## Increment 36: the look test. A patch of the bigger, living world round
 ## Outpost 17, to settle the look before the zone is redone (from the
 ## approved proofs): dramatic hills (Terrain3D), nature taking back (the
-## Stylized Nature MegaKit's trees, grass, flowers and rocks), Poly Haven
+## Stylized Nature MegaKit's trees, grass, flowers and rocks, their colours
+## brought toward the real world by tools/make_muted_nature.py), Poly Haven
 ## ground textures, and Sky3D's day and night (a 24-minute day, moonlit
 ## nights). Built when it opens; nothing in the game changes.
 ##
@@ -16,21 +17,22 @@ const SPACING := 2.0                ## metres between the terrain's points
 const PX := 512                     ## points a side (AREA / SPACING)
 const PAD := Rect2(-48, -38, 124, 76)  ## Outpost 17's walls, and a little more
 const PAD_BLEND := 46.0
-const RIDGE_HEIGHT := 38.0          ## "more dramatic": ridges that hide what's behind them
+const RIDGE_HEIGHT := 56.0          ## "more dramatic": ridges that hide what's behind them
 const SEA_LEVEL := -3.0
 const TEXTURES := "res://assets/terrain/polyhaven/"
 const NATURE := "res://assets/nature/quaternius/"
+const MUTED := "res://assets/nature/quaternius/muted/"
 
-## The ground textures, in the terrain's order
+## The ground textures, in the terrain's order: [texture, scale, tint]
 const GROUND := [
-	["rocky_terrain_02", 0.11],   # 0 grassy ground
-	["aerial_rocks_02", 0.07],    # 1 slopes and cliffs
-	["forest_leaves_02", 0.12],   # 2 mossy low ground
-	["grass_path_2", 0.12],       # 3 worn paths and roadsides
-	["dry_ground_01", 0.1],       # 4 dry hillsides
-	["forest_ground_04", 0.12],   # 5 under the trees
-	["gravel_road", 0.14],        # 6 roads
-	["burned_ground_01", 0.1],    # 7 ash near the storm
+	["rocky_terrain_02", 0.11, Color(0.92, 0.94, 0.86)],   # 0 grassy ground
+	["aerial_rocks_02", 0.06, Color(0.95, 0.95, 0.95)],    # 1 slopes, cliffs and the tops
+	["forest_leaves_02", 0.12, Color(0.72, 0.74, 0.6)],    # 2 the creek's banks
+	["grass_path_2", 0.12, Color(0.78, 0.77, 0.72)],       # 3 worn paths and roadsides
+	["dry_ground_01", 0.1, Color(0.8, 0.78, 0.74)],        # 4 dried out, toward the storm
+	["forest_ground_04", 0.12, Color(0.85, 0.85, 0.82)],   # 5 under the trees
+	["forest_ground_04", 0.16, Color(0.62, 0.58, 0.54)],   # 6 the road: packed dirt and stones
+	["burned_ground_01", 0.1, Color(0.9, 0.9, 0.9)],       # 7 ash near the storm
 ]
 const G_GRASS := 0
 const G_ROCK := 1
@@ -51,7 +53,7 @@ const PLANTS := [
 	["Bush_Common", 160.0, true], ["Bush_Common_Flowers", 160.0, true], ["Fern_1", 90.0, false],
 	["Plant_1", 90.0, false], ["Plant_7", 90.0, false],
 	["Grass_Common_Short", 70.0, false], ["Grass_Common_Tall", 70.0, false], ["Grass_Wispy_Short", 70.0, false], ["Grass_Wispy_Tall", 70.0, false],
-	["Flower_3_Group", 70.0, false], ["Flower_4_Group", 70.0, false], ["Clover_1", 50.0, false],
+	["Flower_3_Group", 60.0, false], ["Clover_1", 50.0, false],
 	["Rock_Medium_1", 300.0, true], ["Rock_Medium_2", 300.0, true], ["Rock_Medium_3", 300.0, true],
 ]
 
@@ -102,10 +104,13 @@ func height_at(x: float, z: float) -> float:
 	var h := 6.0 + _noise.get_noise_2d(x, z) * 14.0 + _detail.get_noise_2d(x, z) * 1.5
 	# The ridge: a long back running north-east, with peaks along it
 	var rd := _seg_dist(p, Vector2(40, -150), Vector2(470, -330))
-	var crest := 0.75 + 0.25 * sin(x * 0.021) * cos(z * 0.017)
-	h += RIDGE_HEIGHT * crest * exp(-pow(rd / 85.0, 2.0))
+	var crest := 0.7 + 0.3 * sin(x * 0.021) * cos(z * 0.017)
+	var ridge := exp(-pow(rd / 72.0, 2.0))
+	# Crags along the top: sharp-edged noise, strongest on the crest
+	var crag := 1.0 - absf(_detail.get_noise_2d(x * 0.6, z * 0.6))
+	h += RIDGE_HEIGHT * crest * ridge + 9.0 * crag * crag * ridge
 	# A second, lower ridge to the north-west, closing the valley
-	h += 22.0 * exp(-pow(_seg_dist(p, Vector2(-120, -260), Vector2(80, -420)) / 70.0, 2.0))
+	h += 32.0 * exp(-pow(_seg_dist(p, Vector2(-120, -260), Vector2(80, -420)) / 64.0, 2.0))
 	# The creek valley, winding south-east
 	var vd := _valley_dist(p)
 	h -= 10.0 * exp(-pow(vd / 55.0, 2.0))
@@ -207,6 +212,7 @@ func _ground_texture(i: int) -> Terrain3DTextureAsset:
 	t.albedo_texture = load(TEXTURES + GROUND[i][0] + "_albedo_height.webp")
 	t.normal_texture = load(TEXTURES + GROUND[i][0] + "_normal_rough.webp")
 	t.uv_scale = GROUND[i][1]
+	t.albedo_color = GROUND[i][2]
 	t.detiling_rotation = 0.2
 	t.detiling_shift = 0.2
 	return t
@@ -219,29 +225,43 @@ func _ground_at(heights: PackedFloat32Array, x: int, z: int) -> int:
 	var p := Vector2(x * SPACING - half, z * SPACING - half)
 	var h := heights[z * PX + x]
 	var slope := _slope(heights, x, z)
+	# Grass, with what's over it blended in (soft edges, never patches)
 	var base := G_GRASS
 	var over := G_GRASS
 	var blend := 0.0
 	var woods := _woods.get_noise_2d(p.x, p.y)
-	if _valley_dist(p) < 40.0:
-		base = G_MOSS
-	elif woods > 0.18:
-		base = G_FOREST
-	elif h > 22.0 or woods < -0.35:
-		base = G_DRY
-	# Toward the storm: ash
-	var ash := smoothstep(330.0, 450.0, p.x - p.y * 0.3)
-	if ash > 0.6:
-		base = G_ASH
-	# Where the sea meets the land
-	if h < SEA_LEVEL + 1.5:
-		base = G_PATH
-	# Rock on the steep
-	if slope > 0.55:
+	var grain := _detail.get_noise_2d(p.x * 3.0, p.y * 3.0) * 0.5 + 0.5
+	var vd := _valley_dist(p)
+	if vd < 40.0:
+		over = G_MOSS
+		blend = (1.0 - smoothstep(10.0, 40.0, vd)) * (0.45 + 0.4 * grain)
+	elif woods > 0.05:
+		over = G_FOREST
+		blend = smoothstep(0.05, 0.3, woods) * (0.6 + 0.4 * grain)
+	# The tops: rock coming through the grass, more of it higher up
+	var high := smoothstep(20.0, 42.0, h) * (0.55 + 0.6 * grain)
+	if high > blend:
 		over = G_ROCK
-		blend = clampf((slope - 0.55) / 0.35, 0.0, 1.0)
-		if blend > 0.85:
+		blend = clampf(high, 0.0, 1.0)
+	# Toward the storm: dried out, then ash
+	var ash := smoothstep(330.0, 450.0, p.x - p.y * 0.3)
+	if ash > 0.25:
+		base = G_DRY
+		over = G_ASH
+		blend = smoothstep(0.35, 0.8, ash) * (0.7 + 0.3 * grain)
+	# Where the sea meets the land (the west coast only: low ground inland stays green)
+	if h < SEA_LEVEL + 1.5 and p.x < -60.0:
+		base = G_PATH
+		blend = 0.0
+	# Rock on the steep
+	if slope > 0.5:
+		over = G_ROCK
+		blend = maxf(blend, clampf((slope - 0.5) / 0.3, 0.0, 1.0))
+		if slope > 0.85:
+			# Bare rock (never the same texture as base and overlay: that draws black)
 			base = G_ROCK
+			over = G_GRASS
+			blend = 0.0
 	var road := _road_dist(p)
 	if road < 3.2:
 		base = G_ROAD
@@ -271,7 +291,7 @@ func _place_plants() -> void:
 	for i in PLANTS.size():
 		var a := Terrain3DMeshAsset.new()
 		a.name = PLANTS[i][0]
-		a.scene_file = load(NATURE + PLANTS[i][0] + ".gltf")
+		a.scene_file = _muted_scene(PLANTS[i][0])
 		a.cast_shadows = RenderingServer.SHADOW_CASTING_SETTING_ON if PLANTS[i][2] else RenderingServer.SHADOW_CASTING_SETTING_OFF
 		a.lod0_range = PLANTS[i][1]
 		a.fade_margin = 8.0
@@ -301,12 +321,41 @@ func _place_plants() -> void:
 			var p := Vector2(gx + _rng.randf_range(-0.9, 0.9), gz + _rng.randf_range(-0.9, 0.9))
 			var kind := _grass_for(p)
 			if kind != "":
-				_add(xforms, kind, p, _rng.randf_range(0.7, 1.4))
+				_add(xforms, kind, p, _rng.randf_range(0.55, 1.05) if kind != "Flower_3_Group" else _rng.randf_range(0.4, 0.6))
 	for kind: String in xforms:
 		var list: Array[Transform3D] = []
 		list.assign(xforms[kind])
 		terrain.instancer.add_transforms(_plant_ids[kind], list)
 		placed[kind] = list.size()
+
+
+## A plant with its colours brought toward the real world: the muted
+## textures in place of the cartoon ones, leaves rough and lit from behind.
+func _muted_scene(kind: String) -> PackedScene:
+	var root := (load(NATURE + kind + ".gltf") as PackedScene).instantiate()
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := mi.mesh.duplicate() as Mesh
+		for s in mesh.get_surface_count():
+			var m := mesh.surface_get_material(s) as StandardMaterial3D
+			if m == null:
+				continue
+			m = m.duplicate() as StandardMaterial3D
+			var tex := m.albedo_texture
+			var file := tex.resource_path.get_file().get_basename() if tex != null else ""
+			if ResourceLoader.exists(MUTED + file + ".png"):
+				m.albedo_texture = load(MUTED + file + ".png")
+			m.roughness = 0.92
+			m.metallic_specular = 0.3
+			if file.begins_with("Lea") or file in ["Grass", "Flowers"]:
+				# Leaves and grass: light comes through them
+				m.backlight_enabled = true
+				m.backlight = Color(0.16, 0.2, 0.08)
+			mesh.surface_set_material(s, m)
+		mi.mesh = mesh
+	var packed := PackedScene.new()
+	packed.pack(root)
+	root.free()
+	return packed
 
 
 func _add(xforms: Dictionary, kind: String, p: Vector2, scale: float) -> void:
@@ -374,12 +423,13 @@ func _grass_for(p: Vector2) -> String:
 		return ""
 	var r := _rng.randf()
 	var valley := _valley_dist(p) < 40.0
-	if r < 0.03:
-		return "Flower_3_Group" if _rng.randf() < 0.5 else "Flower_4_Group"
-	if r < 0.05:
+	if r < 0.008:
+		return "Flower_3_Group"
+	if r < 0.025:
 		return "Clover_1"
-	if r < (0.7 if valley else 0.45):
-		return ["Grass_Common_Short", "Grass_Common_Tall", "Grass_Wispy_Short", "Grass_Wispy_Tall"][_rng.randi_range(0, 3)]
+	if r < (0.75 if valley else 0.55):
+		# Mostly fine, wispy grass; the broad-bladed kind now and then
+		return ["Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Tall", "Grass_Common_Short", "Grass_Common_Tall"][_rng.randi_range(0, 4)]
 	return ""
 
 
@@ -397,9 +447,15 @@ func _build_sky() -> void:
 	if env != null:
 		env.ssao_enabled = true
 		env.ssao_intensity = 1.4
-		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_mode = Environment.TONE_MAPPER_AGX
+		env.tonemap_exposure = 1.1
 		env.glow_enabled = true
-		env.glow_intensity = 0.35
+		env.glow_intensity = 0.25
+		env.adjustment_enabled = true
+		env.adjustment_saturation = 0.92
+	# A little more air between here and the far hills
+	if sky.sky != null:
+		sky.sky.fog_density = 0.0011
 
 
 ## Hours on the 24-hour clock (dawn 6.2, noon 12, dusk 18.6, night 23).
