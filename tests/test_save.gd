@@ -121,7 +121,7 @@ func test_file_format_and_version() -> void:
 	saves.save_game("fmt", self)
 	var data: Dictionary = saves.read_save_file(TEST_DIR + "/fmt.json")
 	check(data.get("format") == "ashfall_save", "format tag")
-	check(int(data.get("version", 0)) == 5 and data.get("regions") is Dictionary, "version field = 5, with regions")
+	check(int(data.get("version", 0)) == 6 and data.get("regions") is Dictionary, "version field = 6, with regions")
 	check(data.get("saved_at") is String and str(data["saved_at"]).length() >= 19, "timestamp: %s" % data.get("saved_at"))
 	check(data.has("level"), "level field")
 	var player_entry: Array = (data["nodes"] as Array).filter(func(e: Dictionary) -> bool: return e["path"] == "Player")

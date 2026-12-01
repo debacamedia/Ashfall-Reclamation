@@ -177,7 +177,7 @@ func test_salvage_and_pickups_placed_sensibly() -> void:
 				q.shape = bs
 			q.transform = shape.global_transform
 			q.collision_mask = PhysicsLayers.WORLD_SOLID
-			var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN \
+			var hits := space.intersect_shape(q, 4).filter(func(h: Dictionary) -> bool: return h["collider"] is CollisionObject3D and (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN \
 				and not str((h["collider"] as Node).name).begins_with("Floor"))
 			check(hits.is_empty(), "%s/%s clear (%s)" % [key, pile.name, hits.map(func(h: Dictionary) -> String: return str((h["collider"] as Node).name))])
 		for pk: Pickup in s.get_node("Loot").get_children():

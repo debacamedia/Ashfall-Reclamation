@@ -92,7 +92,7 @@ func test_props_clear_on_the_floor_and_navigable() -> void:
 		q.collision_mask = PhysicsLayers.WORLD_SOLID | PhysicsLayers.INTERACTABLES
 		q.collide_with_areas = true
 		q.exclude = [p.get_rid()]
-		var hits := space.intersect_shape(q, 8).filter(func(h: Dictionary) -> bool: return (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN)
+		var hits := space.intersect_shape(q, 8).filter(func(h: Dictionary) -> bool: return h["collider"] is CollisionObject3D and (h["collider"] as CollisionObject3D).collision_layer != PhysicsLayers.TERRAIN)
 		check(hits.is_empty(), "%s clear of walls, props and loot (%s)" % [p.name, hits.map(func(h: Dictionary) -> String: return str((h["collider"] as Node).name))])
 		# (33.2: the field radio stands on the radio room's table)
 		var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.05, p.global_position + Vector3.DOWN * 0.05, PhysicsLayers.WORLD_SOLID, [p.get_rid()]))

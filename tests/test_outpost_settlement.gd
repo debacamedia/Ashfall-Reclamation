@@ -181,7 +181,7 @@ func test_saves_from_before_the_rebuild_load() -> void:
 	old["nodes"].append({"path": "Outpost17/Loot/WarehouseShelfScrap", "scene": "res://scenes/items/pickup.tscn", "parent": "Outpost17/Loot",
 		"data": {"item": "scrap_metal", "quantity": 6, "position": [-24.5, 1.33, 13.0], "yaw": 0.0}})
 	var data: Dictionary = saves._migrate(old)
-	check(int(data["version"]) == 5, "brought up to version 5")
+	check(int(data["version"]) == 6, "brought up to version 6")
 	var paths := (data["nodes"] as Array).map(func(e: Dictionary) -> String: return str(e["path"]))
 	check(not paths.has("Outpost17/FiringRange/RangeTower") and not paths.has("Outpost17/Props/ContainerC"), "what's gone stays gone")
 	saves.apply_save_data(data, zone)
