@@ -4,7 +4,12 @@
 
 The early zone is **twice as wide and twice as long**, about **four times the ground**, and it isn't flat any more: **Terrain3D hills** with ridges and crags, a dry creek valley, and the coast. The seven places are the same places, **moved apart whole** onto level ground. The mid zone keeps its size and **moves east** to meet the new edge. Games in progress are **moved once** when you load them.
 
-__SHOTS__
+| | |
+|---|---|
+| ![Down from the ridge to Black Ridge Mine](../screenshots/37_down_from_the_ridge.jpg) | ![Halden's from the hill](../screenshots/37_haldens_from_the_hill.jpg) |
+| ![Ash Creek Farms](../screenshots/37_ash_creek_farms.jpg) | ![East to the storm](../screenshots/37_east_to_the_storm.jpg) |
+
+These views and the map were drawn by the cloud's software renderer, because your Mac was locked. It draws flatter light than your GPU: no soft shadows or haze, and the colours are brighter. The GPU versions come once the Mac is free (see **The map** below).
 
 ## The new layout
 
@@ -83,7 +88,14 @@ The roadmap had **small spots to find between places** in this increment. They'r
 
 ## The map
 
-__MAP__
+| Early zone | Mid zone |
+|---|---|
+| ![The early zone's map](../screenshots/37_early_zone_map.jpg) | ![The mid zone's map](../screenshots/37_mid_zone_map.jpg) |
+
+- **The early zone's map** is 1,624 × 2,064 px at a pixel a metre, the size it was before.
+- **The mid zone's** is redrawn where it now stands, still at 2 px a metre.
+
+The cloud's GPU-less renderer crashes on Terrain3D in its usual mode (Forward+), so the early zone's map was drawn in the Compatibility mode instead. It's flat-lit, and the hills hardly show from above. `tools/gpu_zone_shots.gd` draws it again on the Mac's GPU, with the views, in one run, in a copy of the project (the **Ashfall Look Test** copy on the Desktop), as for 36.
 
 ## Tests
 
@@ -98,7 +110,7 @@ __MAP__
 
 Many older suites now use the new positions (`ZoneLayout.early_position`) and look through the whole navmesh for paths.
 
-__TESTS__
+**The full run:** __FULL__
 
 ## Next
 
