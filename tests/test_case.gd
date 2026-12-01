@@ -47,6 +47,18 @@ func make_static_box(size: Vector3, position: Vector3, layer := PhysicsLayers.ST
 
 ## Builds a flat navigable floor (with optional box obstacles: [size, position])
 ## inside a NavigationRegion3D, bakes it, and waits until paths work.
+## Waits until a zone freed by the last test has left the navigation map:
+## with the early zone's hills (37) the map takes a few seconds to sync, and
+## paths meanwhile still run over the zone's navmesh (Outpost 17's tiles sit
+## round the origin, where these floors go).
+func wait_for_zone_gone(map: RID) -> void:
+	var far := Vector3(600, 0, -600)
+	for i in 900:
+		if NavigationServer3D.map_get_iteration_id(map) == 0 or NavigationServer3D.map_get_closest_point(map, far).distance_to(far) > 100.0:
+			return
+		await get_tree().physics_frame
+
+
 func make_nav_floor(size := Vector3(60, 1, 60), obstacles: Array = []) -> NavigationRegion3D:
 	var region := NavigationRegion3D.new()
 	var nm := NavigationMesh.new()
@@ -58,6 +70,7 @@ func make_nav_floor(size := Vector3(60, 1, 60), obstacles: Array = []) -> Naviga
 	nm.agent_max_climb = 0.25
 	region.navigation_mesh = nm
 	add_child(region)
+	await wait_for_zone_gone(region.get_world_3d().navigation_map)
 	var floor_body := StaticBody3D.new()
 	floor_body.collision_layer = PhysicsLayers.TERRAIN
 	floor_body.position = Vector3(0, -size.y / 2.0, 0)
