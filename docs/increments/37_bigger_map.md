@@ -81,6 +81,8 @@ Saves are **version 6**. An older game is moved once, when it loads:
 - **Ground you couldn't hit straight down:** Godot's heightmap collision misses a ray that comes straight down exactly on the line between two of its points, and with 2 m between points every round-number spot was on one. The points are now 2.0273 m apart, so round numbers miss them; a test checks every spot 50 m apart.
 - **Paths that stopped at tile edges:** each navmesh tile now takes the ground a few metres past its edge, so the tiles join.
 - **Long paths cut short:** the zone has about 62,000 navmesh polygons, more than a path looks through by default. Settlers, raiders and the settlement's raid paths now look through all of them.
+- **Raids starting underground:** the points raiders come from, past a place's level pad, were at the pad's height, under the hills. A raid now starts on the ground above them.
+- **Footsteps on the hills** sounded like concrete; they sound like ground now.
 
 ## Small spots to find
 
