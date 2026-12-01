@@ -136,7 +136,9 @@ func test_outpost_17_is_a_settlement() -> void:
 	for c in kitchen.cook_spots():
 		points.append(c)
 	for m in points:
-		check(_on_navmesh(zone, m.global_position), "%s is on the navmesh (%s)" % [m.name, m.global_position])
+		# (raid points past the pad are set on the hills when a raid starts, 37)
+		var at := st.on_the_ground(m.global_position) if m.get_parent().name == "RaidPoints" else m.global_position
+		check(_on_navmesh(zone, at), "%s is on the navmesh (%s)" % [m.name, at])
 	# The walls, the range and the gardens are within its claim
 	for corner in [Vector3(-31.85, 0, -24.5), Vector3(-31.85, 0, 24.5), Vector3(EAST_X, 0, -24.5), Vector3(EAST_X, 0, 24.5)]:
 		check(Vector2(corner.x - st.global_position.x, corner.z - st.global_position.z).length() < st.claim_radius, "%s within the claim" % corner)

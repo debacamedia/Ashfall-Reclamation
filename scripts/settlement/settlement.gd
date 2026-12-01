@@ -2593,6 +2593,16 @@ func _simulate_raids(hours: float) -> void:
 				s.bleed_out()
 
 
+## `at` set down on the ground under (or over) it: a raid point past a
+## place's level pad is out on the hills (37), not at the pad's height.
+func on_the_ground(at: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return at
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 200.0, at + Vector3.DOWN * 60.0, PhysicsLayers.TERRAIN)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit["position"] as Vector3 if not hit.is_empty() else at
+
+
 ## Raiders are seen coming: a notice and a marker, `raid_warning_hours`
 ## before they arrive (or `in_hours` if given).
 func warn_raid(in_hours := -1.0) -> void:
@@ -2604,7 +2614,7 @@ func warn_raid(in_hours := -1.0) -> void:
 	if points == null or points.get_child_count() == 0:
 		return
 	var p := points.get_child(randi() % points.get_child_count()) as Node3D
-	raid_from = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, p.global_position)
+	raid_from = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, on_the_ground(p.global_position))
 	raid_from_name = str(p.get_meta("label", "the wilds"))
 	raid_size = clampi(2 + members().size() / 2, 2, 8)
 	raid_phase = RaidPhase.WARNED
