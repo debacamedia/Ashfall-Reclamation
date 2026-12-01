@@ -108,6 +108,10 @@ func _build() -> void:
 	_menu_button(col, "Achievements", "Achievements", func() -> void: show_page("achievements"))
 	_menu_button(col, "SettingsButton", "Settings", func() -> void: show_page("settings"))
 	_menu_button(col, "About", "About", func() -> void: show_page("about"))
+	# The bigger world's look test (36): Run from Godot only, like F4
+	if OS.is_debug_build():
+		_menu_button(col, "LookTest", "Look test", func() -> void:
+			get_tree().change_scene_to_file("res://levels/look_test/look_test.tscn"))
 	_menu_button(col, "Quit", "Quit", func() -> void: get_tree().quit())
 	var ver := _label(VERSION + "  ·  made with Godot", 13, DIM)
 	ver.name = "Version"

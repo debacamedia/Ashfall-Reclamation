@@ -12,3 +12,5 @@ assets/textures/** filter=lfs diff=lfs merge=lfs -text
 assets/characters/** -filter -diff -merge
 # The Quaternius gun, farm and city packs (Increments 30, 31): plain git too
 assets/models/quaternius/** -filter -diff -merge
+# The Stylized Nature MegaKit (Increment 36): plain git as well
+assets/nature/quaternius/** -filter -diff -merge
